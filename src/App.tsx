@@ -1,40 +1,36 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
+  BarChart2,
+  Bot,
   Box,
   Check,
   ChevronDown,
   Compass,
   Cpu,
   Dice5,
+  Eye,
   Flame,
   Gauge,
   GitBranch,
   Layers,
   Maximize2,
+  Network,
   Pause,
   Play,
   RotateCcw,
   ScatterChart,
+  Search,
   Share2,
+  Sigma,
   SkipForward,
   Sparkles,
   TrendingUp,
+  Wand2,
 } from 'lucide-react';
+import { CommandPalette, type CommandLabItem } from './components/CommandPalette';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import type { FpsTarget, TelemetrySnapshot } from './engine/simulationLoop';
-import { BackpropLab } from './labs/BackpropLab';
-import { BiasVarianceLab } from './labs/BiasVarianceLab';
-import { ClassificationLab } from './labs/ClassificationLab';
-import { ClusteringLab } from './labs/ClusteringLab';
-import { GraphStudioLab } from './labs/GraphStudioLab';
-import { LinearAlgebraLab } from './labs/LinearAlgebraLab';
-import { OptimizerRaceLab } from './labs/OptimizerRaceLab';
-import { PcaLab } from './labs/PcaLab';
-import { ProbabilityLab } from './labs/ProbabilityLab';
-import { SearchGamesLab } from './labs/SearchGamesLab';
-import { SvmMarginLab } from './labs/SvmMarginLab';
-import { TreesEnsemblesLab } from './labs/TreesEnsemblesLab';
 import {
   DEFAULT_SHAREABLE_STATE,
   decodeUrlState,
@@ -43,10 +39,73 @@ import {
   type TabId,
 } from './utils/urlState';
 
+// Lazy-loaded labs for fast initial load & clean code-splitting
+const GraphStudioLab = lazy(() =>
+  import('./labs/GraphStudioLab').then((m) => ({ default: m.GraphStudioLab }))
+);
+const OptimizerRaceLab = lazy(() =>
+  import('./labs/OptimizerRaceLab').then((m) => ({ default: m.OptimizerRaceLab }))
+);
+const LinearAlgebraLab = lazy(() =>
+  import('./labs/LinearAlgebraLab').then((m) => ({ default: m.LinearAlgebraLab }))
+);
+const ClassificationLab = lazy(() =>
+  import('./labs/ClassificationLab').then((m) => ({ default: m.ClassificationLab }))
+);
+const ClusteringLab = lazy(() =>
+  import('./labs/ClusteringLab').then((m) => ({ default: m.ClusteringLab }))
+);
+const PcaLab = lazy(() =>
+  import('./labs/PcaLab').then((m) => ({ default: m.PcaLab }))
+);
+const BiasVarianceLab = lazy(() =>
+  import('./labs/BiasVarianceLab').then((m) => ({ default: m.BiasVarianceLab }))
+);
+const TreesEnsemblesLab = lazy(() =>
+  import('./labs/TreesEnsemblesLab').then((m) => ({ default: m.TreesEnsemblesLab }))
+);
+const SvmMarginLab = lazy(() =>
+  import('./labs/SvmMarginLab').then((m) => ({ default: m.SvmMarginLab }))
+);
+const ProbabilityLab = lazy(() =>
+  import('./labs/ProbabilityLab').then((m) => ({ default: m.ProbabilityLab }))
+);
+const BackpropLab = lazy(() =>
+  import('./labs/BackpropLab').then((m) => ({ default: m.BackpropLab }))
+);
+const SearchGamesLab = lazy(() =>
+  import('./labs/SearchGamesLab').then((m) => ({ default: m.SearchGamesLab }))
+);
+const ComplexConformalLab = lazy(() =>
+  import('./labs/ComplexConformalLab').then((m) => ({ default: m.ComplexConformalLab }))
+);
+const TaylorRiemannLab = lazy(() =>
+  import('./labs/TaylorRiemannLab').then((m) => ({ default: m.TaylorRiemannLab }))
+);
+const RocMetricsLab = lazy(() =>
+  import('./labs/RocMetricsLab').then((m) => ({ default: m.RocMetricsLab }))
+);
+const ManifoldLab = lazy(() =>
+  import('./labs/ManifoldLab').then((m) => ({ default: m.ManifoldLab }))
+);
+const CnnFilterLab = lazy(() =>
+  import('./labs/CnnFilterLab').then((m) => ({ default: m.CnnFilterLab }))
+);
+const AttentionLab = lazy(() =>
+  import('./labs/AttentionLab').then((m) => ({ default: m.AttentionLab }))
+);
+const DiffusionLab = lazy(() =>
+  import('./labs/DiffusionLab').then((m) => ({ default: m.DiffusionLab }))
+);
+const RlGridworldLab = lazy(() =>
+  import('./labs/RlGridworldLab').then((m) => ({ default: m.RlGridworldLab }))
+);
+
 interface TabDef {
   id: TabId;
   shortLabel: string;
   title: string;
+  keywords: string;
   icon: React.ReactNode;
 }
 
@@ -58,26 +117,69 @@ interface CategoryGroup {
 
 const CATEGORIES: CategoryGroup[] = [
   {
-    id: 'math',
-    label: 'Math & Optimization',
+    id: 'calc-signals',
+    label: 'Calculus & Signals',
     tabs: [
       {
         id: 'graph',
         shortLabel: '1. Equation Studio',
         title: 'Universal Equation & Multi-Mode Graph Studio',
+        keywords: 'graph equation implicit parametric polar vector field ode 3d contour fourier',
         icon: <Activity className="w-3.5 h-3.5" />,
       },
       {
-        id: 'optimizer',
-        shortLabel: '2. Optimizer Race',
-        title: '2D Optimization & Gradient Descent Race',
-        icon: <Flame className="w-3.5 h-3.5" />,
+        id: 'complex',
+        shortLabel: '13. Complex & Conformal Maps',
+        title: 'Complex Plane, Euler Formula & Conformal Maps',
+        keywords: 'complex euler conformal joukowsky airfoil z^2 exp 1/z sqrt',
+        icon: <Compass className="w-3.5 h-3.5" />,
       },
+      {
+        id: 'taylor',
+        shortLabel: '14. Taylor & Riemann Series',
+        title: 'Taylor Series Approximation & Riemann Integration',
+        keywords: 'taylor series maclaurin radius convergence riemann trapezoidal simpson integral',
+        icon: <Sigma className="w-3.5 h-3.5" />,
+      },
+    ],
+  },
+  {
+    id: 'linalg',
+    label: 'Linear Algebra',
+    tabs: [
       {
         id: 'linalg',
         shortLabel: '3. Linear Algebra',
         title: 'Linear Algebra, Matrix & Eigen-Space Lab',
+        keywords: 'matrix determinant eigenvalues eigenvectors svd singular value basis',
         icon: <Box className="w-3.5 h-3.5" />,
+      },
+      {
+        id: 'pca',
+        shortLabel: '6. PCA',
+        title: 'Dimensionality Reduction (PCA & Variance Projection)',
+        keywords: 'pca principal component covariance variance projection orthogonal',
+        icon: <ScatterChart className="w-3.5 h-3.5" />,
+      },
+    ],
+  },
+  {
+    id: 'prob-metrics',
+    label: 'Probability & Metrics',
+    tabs: [
+      {
+        id: 'probability',
+        shortLabel: '10. Probability, Bayes & CLT',
+        title: "Probability Distributions, Bayes' Rule & CLT",
+        keywords: 'probability pdf cdf normal binomial poisson beta chi-squared bayes posterior clt',
+        icon: <Dice5 className="w-3.5 h-3.5" />,
+      },
+      {
+        id: 'roc',
+        shortLabel: '15. ROC-AUC & Threshold Metrics',
+        title: 'ROC Curve, Precision-Recall & Confusion Matrix',
+        keywords: 'roc auc precision recall f1 threshold confusion matrix imbalance',
+        icon: <BarChart2 className="w-3.5 h-3.5" />,
       },
     ],
   },
@@ -86,70 +188,101 @@ const CATEGORIES: CategoryGroup[] = [
     label: 'Core Machine Learning',
     tabs: [
       {
+        id: 'optimizer',
+        shortLabel: '2. Optimizer Race',
+        title: '2D Optimization & Gradient Descent Race',
+        keywords: 'sgd momentum nesterov adagrad rmsprop adam rosenbrock saddle loss',
+        icon: <Flame className="w-3.5 h-3.5" />,
+      },
+      {
         id: 'classification',
-        shortLabel: '4. Classification',
+        shortLabel: '4. Classification & Kernels',
         title: 'ML Classification, Kernels & Overfitting Sandbox',
+        keywords: 'knn kernel rbf mlp neural network overfitting validation decision boundary',
         icon: <Sparkles className="w-3.5 h-3.5" />,
       },
       {
         id: 'clustering',
-        shortLabel: '5. Clustering',
+        shortLabel: '5. Clustering (K-Means/GMM)',
         title: 'Clustering Lab (K-Means & Gaussian Mixture Models)',
+        keywords: 'kmeans voronoi gmm expectation maximization em elbow covariance',
         icon: <Layers className="w-3.5 h-3.5" />,
-      },
-      {
-        id: 'pca',
-        shortLabel: '6. PCA',
-        title: 'Dimensionality Reduction (PCA & Variance Projection)',
-        icon: <ScatterChart className="w-3.5 h-3.5" />,
       },
       {
         id: 'biasvar',
         shortLabel: '7. Bias-Variance',
         title: 'Bias-Variance Tradeoff & Regularization Lab',
+        keywords: 'bias variance ridge lasso l1 l2 polynomial bootstrap overfitting underfitting',
         icon: <TrendingUp className="w-3.5 h-3.5" />,
       },
-    ],
-  },
-  {
-    id: 'trees-dl',
-    label: 'Trees, Margins & Deep Learning',
-    tabs: [
       {
         id: 'trees',
         shortLabel: '8. Trees & Ensembles',
         title: 'Decision Trees, Random Forest & Gradient Boosting',
+        keywords: 'decision tree gini entropy random forest bagging gradient boosting',
         icon: <GitBranch className="w-3.5 h-3.5" />,
       },
       {
         id: 'svm',
         shortLabel: '9. SVM Margin Lab',
         title: 'Support Vector Machines & Margin Lab',
+        keywords: 'svm support vector hyperplane margin slack rbf kernel',
         icon: <Maximize2 className="w-3.5 h-3.5" />,
       },
       {
-        id: 'backprop',
-        shortLabel: '11. Backprop & Gradient Flow',
-        title: 'Backpropagation & Gradient Flow Visualizer',
-        icon: <Cpu className="w-3.5 h-3.5" />,
+        id: 'manifold',
+        shortLabel: '16. t-SNE vs. UMAP Manifolds',
+        title: 't-SNE vs. UMAP Nonlinear Manifold Unwrapping',
+        keywords: 'tsne umap manifold swiss roll perplexity neighbors dimensionality reduction',
+        icon: <Network className="w-3.5 h-3.5" />,
       },
     ],
   },
   {
-    id: 'prob-ai',
-    label: 'Probability & AI Search',
+    id: 'dl-genai-ai',
+    label: 'Deep Learning, GenAI & AI',
     tabs: [
       {
-        id: 'probability',
-        shortLabel: '10. Probability, Bayes & CLT',
-        title: "Probability Distributions, Bayes' Rule & CLT",
-        icon: <Dice5 className="w-3.5 h-3.5" />,
+        id: 'backprop',
+        shortLabel: '11. Backprop & Gradient Flow',
+        title: 'Backpropagation & Gradient Flow Visualizer',
+        keywords: 'backprop vanishing exploding gradient relu sigmoid tanh neural network',
+        icon: <Cpu className="w-3.5 h-3.5" />,
+      },
+      {
+        id: 'cnn',
+        shortLabel: '17. CNN Filter Studio',
+        title: 'CNN Convolution Kernels & Feature Maps',
+        keywords: 'cnn convolution filter kernel edge detection pooling receptive field',
+        icon: <Eye className="w-3.5 h-3.5" />,
+      },
+      {
+        id: 'attention',
+        shortLabel: '18. Transformer Self-Attention',
+        title: 'Transformer Query-Key-Value Self-Attention',
+        keywords: 'transformer attention qkv softmax multi-head causal mask llm',
+        icon: <Sparkles className="w-3.5 h-3.5" />,
+      },
+      {
+        id: 'diffusion',
+        shortLabel: '19. Diffusion Generative Lab',
+        title: 'Diffusion Forward Noising & Reverse Denoising',
+        keywords: 'diffusion generative score matching denoising ddpm noise schedule',
+        icon: <Wand2 className="w-3.5 h-3.5" />,
       },
       {
         id: 'search',
         shortLabel: '12. AI Search & Game Trees',
         title: 'Grid Pathfinding & Adversarial Game Trees',
+        keywords: 'bfs dfs ucs greedy astar pathfinding minimax alpha beta pruning',
         icon: <Compass className="w-3.5 h-3.5" />,
+      },
+      {
+        id: 'rl',
+        shortLabel: '20. RL & Q-Learning Gridworld',
+        title: 'Reinforcement Learning & Q-Learning Gridworld',
+        keywords: 'rl q-learning mdp bellman reward policy epsilon greedy',
+        icon: <Bot className="w-3.5 h-3.5" />,
       },
     ],
   },
@@ -168,6 +301,15 @@ function getInitialLabState(): ShareableLabState {
   };
 }
 
+const LabLoadingFallback: React.FC = () => (
+  <div className="w-full h-full flex items-center justify-center bg-[#090D16] text-slate-400 text-xs font-mono">
+    <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#111827] border border-[#1F2937]">
+      <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+      Loading visualization engine...
+    </div>
+  </div>
+);
+
 export const App: React.FC = () => {
   const [labState, setLabState] = useState<ShareableLabState>(getInitialLabState);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -175,6 +317,7 @@ export const App: React.FC = () => {
   const [resetSignal, setResetSignal] = useState(0);
   const [copiedLink, setCopiedLink] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
 
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot>({
@@ -184,6 +327,21 @@ export const App: React.FC = () => {
     viewportHeight: 680,
     dpr: 1,
   });
+
+  const commandItems: CommandLabItem[] = useMemo(
+    () =>
+      CATEGORIES.flatMap((cat) =>
+        cat.tabs.map((t) => ({
+          id: t.id,
+          shortLabel: t.shortLabel,
+          title: t.title,
+          category: cat.label,
+          keywords: t.keywords,
+          icon: t.icon,
+        }))
+      ),
+    []
+  );
 
   useEffect(() => {
     const active = ALL_TABS.find((t) => t.id === labState.tab);
@@ -199,7 +357,13 @@ export const App: React.FC = () => {
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenu(null);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((p) => !p);
+        setOpenMenu(null);
+      } else if (e.key === 'Escape') {
+        setOpenMenu(null);
+      }
     };
     window.addEventListener('mousedown', onPointerDown);
     window.addEventListener('keydown', onKeyDown);
@@ -339,6 +503,71 @@ export const App: React.FC = () => {
             gridHeuristic: DEFAULT_SHAREABLE_STATE.gridHeuristic,
             gameAlgo: DEFAULT_SHAREABLE_STATE.gameAlgo,
           };
+        case 'complex':
+          return {
+            ...prev,
+            cpxMap: DEFAULT_SHAREABLE_STATE.cpxMap,
+            cpxZx: DEFAULT_SHAREABLE_STATE.cpxZx,
+            cpxZy: DEFAULT_SHAREABLE_STATE.cpxZy,
+          };
+        case 'taylor':
+          return {
+            ...prev,
+            tayFn: DEFAULT_SHAREABLE_STATE.tayFn,
+            tayCenter: DEFAULT_SHAREABLE_STATE.tayCenter,
+            tayDeg: DEFAULT_SHAREABLE_STATE.tayDeg,
+            tayMethod: DEFAULT_SHAREABLE_STATE.tayMethod,
+            tayPanels: DEFAULT_SHAREABLE_STATE.tayPanels,
+          };
+        case 'roc':
+          return {
+            ...prev,
+            rocThresh: DEFAULT_SHAREABLE_STATE.rocThresh,
+            rocSep: DEFAULT_SHAREABLE_STATE.rocSep,
+            rocImbal: DEFAULT_SHAREABLE_STATE.rocImbal,
+          };
+        case 'manifold':
+          return {
+            ...prev,
+            manDataset: DEFAULT_SHAREABLE_STATE.manDataset,
+            manPerp: DEFAULT_SHAREABLE_STATE.manPerp,
+            manNeighbors: DEFAULT_SHAREABLE_STATE.manNeighbors,
+          };
+        case 'cnn':
+          return {
+            ...prev,
+            cnnKernel: DEFAULT_SHAREABLE_STATE.cnnKernel,
+            cnnPreset: DEFAULT_SHAREABLE_STATE.cnnPreset,
+            cnnStride: DEFAULT_SHAREABLE_STATE.cnnStride,
+            cnnPadding: DEFAULT_SHAREABLE_STATE.cnnPadding,
+            cnnRelu: DEFAULT_SHAREABLE_STATE.cnnRelu,
+            cnnPool: DEFAULT_SHAREABLE_STATE.cnnPool,
+          };
+        case 'attention':
+          return {
+            ...prev,
+            attText: DEFAULT_SHAREABLE_STATE.attText,
+            attCausal: DEFAULT_SHAREABLE_STATE.attCausal,
+            attHead: DEFAULT_SHAREABLE_STATE.attHead,
+            attTemp: DEFAULT_SHAREABLE_STATE.attTemp,
+          };
+        case 'diffusion':
+          return {
+            ...prev,
+            diffTarget: DEFAULT_SHAREABLE_STATE.diffTarget,
+            diffStep: DEFAULT_SHAREABLE_STATE.diffStep,
+          };
+        case 'rl':
+          return {
+            ...prev,
+            rlAlgo: DEFAULT_SHAREABLE_STATE.rlAlgo,
+            rlAlpha: DEFAULT_SHAREABLE_STATE.rlAlpha,
+            rlGamma: DEFAULT_SHAREABLE_STATE.rlGamma,
+            rlEpsilon: DEFAULT_SHAREABLE_STATE.rlEpsilon,
+            rlSlip: DEFAULT_SHAREABLE_STATE.rlSlip,
+          };
+        default:
+          return prev;
       }
     });
   }, []);
@@ -350,7 +579,7 @@ export const App: React.FC = () => {
       <div className="flex flex-col h-screen w-screen bg-[#090D16] text-slate-100 overflow-hidden">
         {/* Top Studio Control Header */}
         <header className="shrink-0 bg-[#111827] border-b border-[#1F2937] px-3 py-2 flex flex-col gap-2 z-30">
-          {/* Row 1: Brand + Playback + FPS Target + Telemetry + Share */}
+          {/* Row 1: Brand + Search + Playback + FPS Target + Telemetry + Share */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500/30 to-emerald-500/30 border border-cyan-400/40 flex items-center justify-center shadow-inner">
@@ -361,13 +590,26 @@ export const App: React.FC = () => {
                   Algorithm Intuition Lab
                 </h1>
                 <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-[10px] font-mono text-cyan-300">
-                  12 Labs &bull; 144Hz+
+                  20 Labs &bull; 144Hz+
                 </span>
               </div>
             </div>
 
-            {/* Playback & Speed Controls */}
+            {/* Playback & Controls */}
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#090D16] hover:bg-[#151E2E] border border-[#263246] text-xs text-slate-300 transition-colors"
+                title="Search all 20 labs (Ctrl + K)"
+              >
+                <Search className="w-3.5 h-3.5 text-cyan-400" />
+                <span className="hidden md:inline">Search</span>
+                <kbd className="hidden lg:inline px-1 py-0.2 rounded bg-[#111827] border border-[#263246] text-[10px] font-mono text-slate-400">
+                  Ctrl+K
+                </kbd>
+              </button>
+
               <div className="flex items-center bg-[#090D16] border border-[#1F2937] rounded-lg p-0.5">
                 <button
                   type="button"
@@ -441,6 +683,9 @@ export const App: React.FC = () => {
                   aria-label="Refresh Rate Target"
                   className="bg-transparent text-xs text-slate-200 focus:outline-none cursor-pointer"
                 >
+                  <option value="30" className="bg-[#111827]">
+                    30 FPS (Eco)
+                  </option>
                   <option value="auto" className="bg-[#111827]">
                     Auto (Native Hz)
                   </option>
@@ -462,8 +707,12 @@ export const App: React.FC = () => {
               {/* Live Telemetry Pill */}
               <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#090D16] border border-[#1F2937] font-mono text-[11px] tabular-nums">
                 <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  {telemetry.fps} FPS
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      telemetry.fps === 0 ? 'bg-slate-500' : 'bg-emerald-400 animate-pulse'
+                    }`}
+                  />
+                  {telemetry.fps === 0 ? 'IDLE' : `${telemetry.fps} FPS`}
                 </span>
                 <span className="text-slate-600">|</span>
                 <span className="text-cyan-300">{telemetry.frameTimeMs.toFixed(2)} ms</span>
@@ -499,7 +748,7 @@ export const App: React.FC = () => {
             </div>
           </div>
 
-          {/* Row 2: 4 Compact Category Dropdown Menus + Active Lab Badge */}
+          {/* Row 2: 5 Category Dropdown Menus + Active Lab Badge */}
           <nav ref={navRef} className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               {CATEGORIES.map((cat) => {
@@ -510,7 +759,7 @@ export const App: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setOpenMenu(isOpen ? null : cat.id)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all ${
                         isGroupActive
                           ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50 shadow-sm'
                           : 'bg-[#0D1320] hover:bg-[#172033] text-slate-300 border-[#1F2937]'
@@ -525,7 +774,7 @@ export const App: React.FC = () => {
                     </button>
 
                     {isOpen && (
-                      <div className="absolute left-0 mt-1.5 w-60 rounded-xl bg-[#111827] border border-[#263246] shadow-2xl p-1.5 z-50 space-y-0.5">
+                      <div className="absolute left-0 mt-1.5 w-64 rounded-xl bg-[#111827] border border-[#263246] shadow-2xl p-1.5 z-50 space-y-0.5 max-h-[65vh] overflow-y-auto">
                         {cat.tabs.map((t) => {
                           const active = labState.tab === t.id;
                           return (
@@ -571,299 +820,462 @@ export const App: React.FC = () => {
             scopeName={activeTabMeta.title}
             onReset={handleResetActiveLab}
           >
-            {labState.tab === 'graph' && (
-              <GraphStudioLab
-                fpsTarget={labState.fps}
-                isPlaying={isPlaying}
-                speed={labState.speed}
-                stepSignal={stepSignal}
-                resetSignal={resetSignal}
-                mode={labState.gMode}
-                onModeChange={(gMode) => setLabState((prev) => ({ ...prev, gMode }))}
-                eq1={labState.gEq}
-                eq2={labState.gEq2}
-                onEq1Change={(gEq) => setLabState((prev) => ({ ...prev, gEq }))}
-                onEq2Change={(gEq2) => setLabState((prev) => ({ ...prev, gEq2 }))}
-                presetId={labState.gPreset}
-                onPresetChange={(gPreset) => setLabState((prev) => ({ ...prev, gPreset }))}
-                params={labState.gParams}
-                onParamsChange={(gParams) => setLabState((prev) => ({ ...prev, gParams }))}
-                onTelemetry={setTelemetry}
-                onSendToOptimizer={handleSendToOptimizer}
-              />
-            )}
+            <Suspense fallback={<LabLoadingFallback />}>
+              {labState.tab === 'graph' && (
+                <GraphStudioLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  mode={labState.gMode}
+                  onModeChange={(gMode) => setLabState((prev) => ({ ...prev, gMode }))}
+                  eq1={labState.gEq}
+                  eq2={labState.gEq2}
+                  onEq1Change={(gEq) => setLabState((prev) => ({ ...prev, gEq }))}
+                  onEq2Change={(gEq2) => setLabState((prev) => ({ ...prev, gEq2 }))}
+                  presetId={labState.gPreset}
+                  onPresetChange={(gPreset) => setLabState((prev) => ({ ...prev, gPreset }))}
+                  params={labState.gParams}
+                  onParamsChange={(gParams) => setLabState((prev) => ({ ...prev, gParams }))}
+                  onTelemetry={setTelemetry}
+                  onSendToOptimizer={handleSendToOptimizer}
+                />
+              )}
 
-            {labState.tab === 'optimizer' && (
-              <OptimizerRaceLab
-                fpsTarget={labState.fps}
-                isPlaying={isPlaying}
-                speed={labState.speed}
-                stepSignal={stepSignal}
-                resetSignal={resetSignal}
-                surface={labState.optSurface}
-                onSurfaceChange={(optSurface) =>
-                  setLabState((prev) => ({ ...prev, optSurface }))
-                }
-                customExpr={labState.optCustomExpr}
-                onCustomExprChange={(optCustomExpr) =>
-                  setLabState((prev) => ({ ...prev, optCustomExpr }))
-                }
-                lr={labState.optLr}
-                onLrChange={(optLr) => setLabState((prev) => ({ ...prev, optLr }))}
-                beta={labState.optBeta}
-                onBetaChange={(optBeta) => setLabState((prev) => ({ ...prev, optBeta }))}
-                noise={labState.optNoise}
-                onNoiseChange={(optNoise) => setLabState((prev) => ({ ...prev, optNoise }))}
-                startX={labState.optX0}
-                startY={labState.optY0}
-                onStartChange={(optX0, optY0) =>
-                  setLabState((prev) => ({ ...prev, optX0, optY0 }))
-                }
-                onTelemetry={setTelemetry}
-              />
-            )}
+              {labState.tab === 'optimizer' && (
+                <OptimizerRaceLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  surface={labState.optSurface}
+                  onSurfaceChange={(optSurface) =>
+                    setLabState((prev) => ({ ...prev, optSurface }))
+                  }
+                  customExpr={labState.optCustomExpr}
+                  onCustomExprChange={(optCustomExpr) =>
+                    setLabState((prev) => ({ ...prev, optCustomExpr }))
+                  }
+                  lr={labState.optLr}
+                  onLrChange={(optLr) => setLabState((prev) => ({ ...prev, optLr }))}
+                  beta={labState.optBeta}
+                  onBetaChange={(optBeta) => setLabState((prev) => ({ ...prev, optBeta }))}
+                  noise={labState.optNoise}
+                  onNoiseChange={(optNoise) => setLabState((prev) => ({ ...prev, optNoise }))}
+                  startX={labState.optX0}
+                  startY={labState.optY0}
+                  onStartChange={(optX0, optY0) =>
+                    setLabState((prev) => ({ ...prev, optX0, optY0 }))
+                  }
+                  onTelemetry={setTelemetry}
+                />
+              )}
 
-            {labState.tab === 'linalg' && (
-              <LinearAlgebraLab
-                fpsTarget={labState.fps}
-                isPlaying={isPlaying}
-                speed={labState.speed}
-                stepSignal={stepSignal}
-                resetSignal={resetSignal}
-                matrix={labState.mat}
-                onMatrixChange={(mat) => setLabState((prev) => ({ ...prev, mat }))}
-                onTelemetry={setTelemetry}
-              />
-            )}
+              {labState.tab === 'linalg' && (
+                <LinearAlgebraLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  matrix={labState.mat}
+                  onMatrixChange={(mat) => setLabState((prev) => ({ ...prev, mat }))}
+                  onTelemetry={setTelemetry}
+                />
+              )}
 
-            {labState.tab === 'classification' && (
-              <ClassificationLab
-                fpsTarget={labState.fps}
-                isPlaying={isPlaying}
-                speed={labState.speed}
-                stepSignal={stepSignal}
-                resetSignal={resetSignal}
-                dataset={labState.clsDataset}
-                onDatasetChange={(clsDataset) =>
-                  setLabState((prev) => ({ ...prev, clsDataset }))
-                }
-                noise={labState.clsNoise}
-                onNoiseChange={(clsNoise) => setLabState((prev) => ({ ...prev, clsNoise }))}
-                model={labState.clsModel}
-                onModelChange={(clsModel) => setLabState((prev) => ({ ...prev, clsModel }))}
-                knnK={labState.clsK}
-                onKnnKChange={(clsK) => setLabState((prev) => ({ ...prev, clsK }))}
-                knnMetric={labState.clsMetric}
-                onKnnMetricChange={(clsMetric) =>
-                  setLabState((prev) => ({ ...prev, clsMetric }))
-                }
-                kernelType={labState.clsKernel}
-                onKernelTypeChange={(clsKernel) =>
-                  setLabState((prev) => ({ ...prev, clsKernel }))
-                }
-                gamma={labState.clsGamma}
-                onGammaChange={(clsGamma) => setLabState((prev) => ({ ...prev, clsGamma }))}
-                hiddenUnits={labState.clsHidden}
-                onHiddenUnitsChange={(clsHidden) =>
-                  setLabState((prev) => ({ ...prev, clsHidden }))
-                }
-                activation={labState.clsAct}
-                onActivationChange={(clsAct) => setLabState((prev) => ({ ...prev, clsAct }))}
-                lr={labState.clsLr}
-                onLrChange={(clsLr) => setLabState((prev) => ({ ...prev, clsLr }))}
-                l2={labState.clsL2}
-                onL2Change={(clsL2) => setLabState((prev) => ({ ...prev, clsL2 }))}
-                onTelemetry={setTelemetry}
-              />
-            )}
+              {labState.tab === 'classification' && (
+                <ClassificationLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  dataset={labState.clsDataset}
+                  onDatasetChange={(clsDataset) =>
+                    setLabState((prev) => ({ ...prev, clsDataset }))
+                  }
+                  noise={labState.clsNoise}
+                  onNoiseChange={(clsNoise) => setLabState((prev) => ({ ...prev, clsNoise }))}
+                  model={labState.clsModel}
+                  onModelChange={(clsModel) => setLabState((prev) => ({ ...prev, clsModel }))}
+                  knnK={labState.clsK}
+                  onKnnKChange={(clsK) => setLabState((prev) => ({ ...prev, clsK }))}
+                  knnMetric={labState.clsMetric}
+                  onKnnMetricChange={(clsMetric) =>
+                    setLabState((prev) => ({ ...prev, clsMetric }))
+                  }
+                  kernelType={labState.clsKernel}
+                  onKernelTypeChange={(clsKernel) =>
+                    setLabState((prev) => ({ ...prev, clsKernel }))
+                  }
+                  gamma={labState.clsGamma}
+                  onGammaChange={(clsGamma) => setLabState((prev) => ({ ...prev, clsGamma }))}
+                  hiddenUnits={labState.clsHidden}
+                  onHiddenUnitsChange={(clsHidden) =>
+                    setLabState((prev) => ({ ...prev, clsHidden }))
+                  }
+                  activation={labState.clsAct}
+                  onActivationChange={(clsAct) => setLabState((prev) => ({ ...prev, clsAct }))}
+                  lr={labState.clsLr}
+                  onLrChange={(clsLr) => setLabState((prev) => ({ ...prev, clsLr }))}
+                  l2={labState.clsL2}
+                  onL2Change={(clsL2) => setLabState((prev) => ({ ...prev, clsL2 }))}
+                  onTelemetry={setTelemetry}
+                />
+              )}
 
-            {labState.tab === 'clustering' && (
-              <ClusteringLab
-                fpsTarget={labState.fps}
-                isPlaying={isPlaying}
-                speed={labState.speed}
-                stepSignal={stepSignal}
-                resetSignal={resetSignal}
-                algo={labState.cluAlgo}
-                onAlgoChange={(cluAlgo) => setLabState((prev) => ({ ...prev, cluAlgo }))}
-                k={labState.cluK}
-                onKChange={(cluK) => setLabState((prev) => ({ ...prev, cluK }))}
-                preset={labState.cluPreset}
-                onPresetChange={(cluPreset) => setLabState((prev) => ({ ...prev, cluPreset }))}
-                onTelemetry={setTelemetry}
-              />
-            )}
+              {labState.tab === 'clustering' && (
+                <ClusteringLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  algo={labState.cluAlgo}
+                  onAlgoChange={(cluAlgo) => setLabState((prev) => ({ ...prev, cluAlgo }))}
+                  k={labState.cluK}
+                  onKChange={(cluK) => setLabState((prev) => ({ ...prev, cluK }))}
+                  preset={labState.cluPreset}
+                  onPresetChange={(cluPreset) => setLabState((prev) => ({ ...prev, cluPreset }))}
+                  onTelemetry={setTelemetry}
+                />
+              )}
 
-            {labState.tab === 'pca' && (
-              <PcaLab
-                fpsTarget={labState.fps}
-                isPlaying={isPlaying}
-                speed={labState.speed}
-                stepSignal={stepSignal}
-                resetSignal={resetSignal}
-                preset={labState.pcaPreset}
-                onPresetChange={(pcaPreset) => setLabState((prev) => ({ ...prev, pcaPreset }))}
-                showProjections={labState.pcaShowProj}
-                onShowProjectionsChange={(pcaShowProj) =>
-                  setLabState((prev) => ({ ...prev, pcaShowProj }))
-                }
-                onTelemetry={setTelemetry}
-              />
-            )}
+              {labState.tab === 'pca' && (
+                <PcaLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  preset={labState.pcaPreset}
+                  onPresetChange={(pcaPreset) => setLabState((prev) => ({ ...prev, pcaPreset }))}
+                  showProjections={labState.pcaShowProj}
+                  onShowProjectionsChange={(pcaShowProj) =>
+                    setLabState((prev) => ({ ...prev, pcaShowProj }))
+                  }
+                  onTelemetry={setTelemetry}
+                />
+              )}
 
-            {labState.tab === 'biasvar' && (
-              <BiasVarianceLab
-                fpsTarget={labState.fps}
-                isPlaying={isPlaying}
-                speed={labState.speed}
-                stepSignal={stepSignal}
-                resetSignal={resetSignal}
-                target={labState.bvTarget}
-                onTargetChange={(bvTarget) => setLabState((prev) => ({ ...prev, bvTarget }))}
-                customExpr={labState.bvCustomExpr}
-                onCustomExprChange={(bvCustomExpr) =>
-                  setLabState((prev) => ({ ...prev, bvCustomExpr }))
-                }
-                degree={labState.bvDegree}
-                onDegreeChange={(bvDegree) => setLabState((prev) => ({ ...prev, bvDegree }))}
-                regType={labState.bvRegType}
-                onRegTypeChange={(bvRegType) =>
-                  setLabState((prev) => ({ ...prev, bvRegType }))
-                }
-                lambda={labState.bvLambda}
-                onLambdaChange={(bvLambda) => setLabState((prev) => ({ ...prev, bvLambda }))}
-                noise={labState.bvNoise}
-                onNoiseChange={(bvNoise) => setLabState((prev) => ({ ...prev, bvNoise }))}
-                bootstrap={labState.bvBootstrap}
-                onBootstrapChange={(bvBootstrap) =>
-                  setLabState((prev) => ({ ...prev, bvBootstrap }))
-                }
-                onTelemetry={setTelemetry}
-              />
-            )}
+              {labState.tab === 'biasvar' && (
+                <BiasVarianceLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  target={labState.bvTarget}
+                  onTargetChange={(bvTarget) => setLabState((prev) => ({ ...prev, bvTarget }))}
+                  customExpr={labState.bvCustomExpr}
+                  onCustomExprChange={(bvCustomExpr) =>
+                    setLabState((prev) => ({ ...prev, bvCustomExpr }))
+                  }
+                  degree={labState.bvDegree}
+                  onDegreeChange={(bvDegree) => setLabState((prev) => ({ ...prev, bvDegree }))}
+                  regType={labState.bvRegType}
+                  onRegTypeChange={(bvRegType) =>
+                    setLabState((prev) => ({ ...prev, bvRegType }))
+                  }
+                  lambda={labState.bvLambda}
+                  onLambdaChange={(bvLambda) => setLabState((prev) => ({ ...prev, bvLambda }))}
+                  noise={labState.bvNoise}
+                  onNoiseChange={(bvNoise) => setLabState((prev) => ({ ...prev, bvNoise }))}
+                  bootstrap={labState.bvBootstrap}
+                  onBootstrapChange={(bvBootstrap) =>
+                    setLabState((prev) => ({ ...prev, bvBootstrap }))
+                  }
+                  onTelemetry={setTelemetry}
+                />
+              )}
 
-            {labState.tab === 'trees' && (
-              <TreesEnsemblesLab
-                fpsTarget={labState.fps}
-                isPlaying={isPlaying}
-                speed={labState.speed}
-                stepSignal={stepSignal}
-                resetSignal={resetSignal}
-                mode={labState.treeMode}
-                onModeChange={(treeMode) => setLabState((prev) => ({ ...prev, treeMode }))}
-                maxDepth={labState.treeDepth}
-                onMaxDepthChange={(treeDepth) => setLabState((prev) => ({ ...prev, treeDepth }))}
-                treeCount={labState.treeCount}
-                onTreeCountChange={(treeCount) => setLabState((prev) => ({ ...prev, treeCount }))}
-                dataset={labState.treeDataset}
-                onDatasetChange={(treeDataset) =>
-                  setLabState((prev) => ({ ...prev, treeDataset }))
-                }
-                onTelemetry={setTelemetry}
-              />
-            )}
+              {labState.tab === 'trees' && (
+                <TreesEnsemblesLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  mode={labState.treeMode}
+                  onModeChange={(treeMode) => setLabState((prev) => ({ ...prev, treeMode }))}
+                  maxDepth={labState.treeDepth}
+                  onMaxDepthChange={(treeDepth) => setLabState((prev) => ({ ...prev, treeDepth }))}
+                  treeCount={labState.treeCount}
+                  onTreeCountChange={(treeCount) => setLabState((prev) => ({ ...prev, treeCount }))}
+                  dataset={labState.treeDataset}
+                  onDatasetChange={(treeDataset) =>
+                    setLabState((prev) => ({ ...prev, treeDataset }))
+                  }
+                  onTelemetry={setTelemetry}
+                />
+              )}
 
-            {labState.tab === 'svm' && (
-              <SvmMarginLab
-                fpsTarget={labState.fps}
-                isPlaying={isPlaying}
-                speed={labState.speed}
-                stepSignal={stepSignal}
-                resetSignal={resetSignal}
-                kernel={labState.svmKernel}
-                onKernelChange={(svmKernel) => setLabState((prev) => ({ ...prev, svmKernel }))}
-                costC={labState.svmC}
-                onCostCChange={(svmC) => setLabState((prev) => ({ ...prev, svmC }))}
-                gamma={labState.svmGamma}
-                onGammaChange={(svmGamma) => setLabState((prev) => ({ ...prev, svmGamma }))}
-                dataset={labState.svmDataset}
-                onDatasetChange={(svmDataset) =>
-                  setLabState((prev) => ({ ...prev, svmDataset }))
-                }
-                onTelemetry={setTelemetry}
-              />
-            )}
+              {labState.tab === 'svm' && (
+                <SvmMarginLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  kernel={labState.svmKernel}
+                  onKernelChange={(svmKernel) => setLabState((prev) => ({ ...prev, svmKernel }))}
+                  costC={labState.svmC}
+                  onCostCChange={(svmC) => setLabState((prev) => ({ ...prev, svmC }))}
+                  gamma={labState.svmGamma}
+                  onGammaChange={(svmGamma) => setLabState((prev) => ({ ...prev, svmGamma }))}
+                  dataset={labState.svmDataset}
+                  onDatasetChange={(svmDataset) =>
+                    setLabState((prev) => ({ ...prev, svmDataset }))
+                  }
+                  onTelemetry={setTelemetry}
+                />
+              )}
 
-            {labState.tab === 'probability' && (
-              <ProbabilityLab
-                fpsTarget={labState.fps}
-                isPlaying={isPlaying}
-                speed={labState.speed}
-                stepSignal={stepSignal}
-                resetSignal={resetSignal}
-                mode={labState.probMode}
-                onModeChange={(probMode) => setLabState((prev) => ({ ...prev, probMode }))}
-                dist={labState.probDist}
-                onDistChange={(probDist) => setLabState((prev) => ({ ...prev, probDist }))}
-                paramA={labState.probParamA}
-                onParamAChange={(probParamA) =>
-                  setLabState((prev) => ({ ...prev, probParamA }))
-                }
-                paramB={labState.probParamB}
-                onParamBChange={(probParamB) =>
-                  setLabState((prev) => ({ ...prev, probParamB }))
-                }
-                boundA={labState.probBoundA}
-                onBoundAChange={(probBoundA) =>
-                  setLabState((prev) => ({ ...prev, probBoundA }))
-                }
-                boundB={labState.probBoundB}
-                onBoundBChange={(probBoundB) =>
-                  setLabState((prev) => ({ ...prev, probBoundB }))
-                }
-                cltPop={labState.cltPop}
-                onCltPopChange={(cltPop) => setLabState((prev) => ({ ...prev, cltPop }))}
-                cltSampleSize={labState.cltSampleSize}
-                onCltSampleSizeChange={(cltSampleSize) =>
-                  setLabState((prev) => ({ ...prev, cltSampleSize }))
-                }
-                onTelemetry={setTelemetry}
-              />
-            )}
+              {labState.tab === 'probability' && (
+                <ProbabilityLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  mode={labState.probMode}
+                  onModeChange={(probMode) => setLabState((prev) => ({ ...prev, probMode }))}
+                  dist={labState.probDist}
+                  onDistChange={(probDist) => setLabState((prev) => ({ ...prev, probDist }))}
+                  paramA={labState.probParamA}
+                  onParamAChange={(probParamA) =>
+                    setLabState((prev) => ({ ...prev, probParamA }))
+                  }
+                  paramB={labState.probParamB}
+                  onParamBChange={(probParamB) =>
+                    setLabState((prev) => ({ ...prev, probParamB }))
+                  }
+                  boundA={labState.probBoundA}
+                  onBoundAChange={(probBoundA) =>
+                    setLabState((prev) => ({ ...prev, probBoundA }))
+                  }
+                  boundB={labState.probBoundB}
+                  onBoundBChange={(probBoundB) =>
+                    setLabState((prev) => ({ ...prev, probBoundB }))
+                  }
+                  cltPop={labState.cltPop}
+                  onCltPopChange={(cltPop) => setLabState((prev) => ({ ...prev, cltPop }))}
+                  cltSampleSize={labState.cltSampleSize}
+                  onCltSampleSizeChange={(cltSampleSize) =>
+                    setLabState((prev) => ({ ...prev, cltSampleSize }))
+                  }
+                  onTelemetry={setTelemetry}
+                />
+              )}
 
-            {labState.tab === 'backprop' && (
-              <BackpropLab
-                fpsTarget={labState.fps}
-                isPlaying={isPlaying}
-                speed={labState.speed}
-                stepSignal={stepSignal}
-                resetSignal={resetSignal}
-                layers={labState.bpLayers}
-                onLayersChange={(bpLayers) => setLabState((prev) => ({ ...prev, bpLayers }))}
-                activation={labState.bpAct}
-                onActivationChange={(bpAct) => setLabState((prev) => ({ ...prev, bpAct }))}
-                initScale={labState.bpInitScale}
-                onInitScaleChange={(bpInitScale) =>
-                  setLabState((prev) => ({ ...prev, bpInitScale }))
-                }
-                onTelemetry={setTelemetry}
-              />
-            )}
+              {labState.tab === 'backprop' && (
+                <BackpropLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  layers={labState.bpLayers}
+                  onLayersChange={(bpLayers) => setLabState((prev) => ({ ...prev, bpLayers }))}
+                  activation={labState.bpAct}
+                  onActivationChange={(bpAct) => setLabState((prev) => ({ ...prev, bpAct }))}
+                  initScale={labState.bpInitScale}
+                  onInitScaleChange={(bpInitScale) =>
+                    setLabState((prev) => ({ ...prev, bpInitScale }))
+                  }
+                  onTelemetry={setTelemetry}
+                />
+              )}
 
-            {labState.tab === 'search' && (
-              <SearchGamesLab
-                fpsTarget={labState.fps}
-                isPlaying={isPlaying}
-                speed={labState.speed}
-                stepSignal={stepSignal}
-                resetSignal={resetSignal}
-                searchMode={labState.searchMode}
-                onSearchModeChange={(searchMode) =>
-                  setLabState((prev) => ({ ...prev, searchMode }))
-                }
-                gridAlgo={labState.gridAlgo}
-                onGridAlgoChange={(gridAlgo) => setLabState((prev) => ({ ...prev, gridAlgo }))}
-                gridHeuristic={labState.gridHeuristic}
-                onGridHeuristicChange={(gridHeuristic) =>
-                  setLabState((prev) => ({ ...prev, gridHeuristic }))
-                }
-                gameAlgo={labState.gameAlgo}
-                onGameAlgoChange={(gameAlgo) => setLabState((prev) => ({ ...prev, gameAlgo }))}
-                onTelemetry={setTelemetry}
-              />
-            )}
+              {labState.tab === 'search' && (
+                <SearchGamesLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  searchMode={labState.searchMode}
+                  onSearchModeChange={(searchMode) =>
+                    setLabState((prev) => ({ ...prev, searchMode }))
+                  }
+                  gridAlgo={labState.gridAlgo}
+                  onGridAlgoChange={(gridAlgo) => setLabState((prev) => ({ ...prev, gridAlgo }))}
+                  gridHeuristic={labState.gridHeuristic}
+                  onGridHeuristicChange={(gridHeuristic) =>
+                    setLabState((prev) => ({ ...prev, gridHeuristic }))
+                  }
+                  gameAlgo={labState.gameAlgo}
+                  onGameAlgoChange={(gameAlgo) => setLabState((prev) => ({ ...prev, gameAlgo }))}
+                  onTelemetry={setTelemetry}
+                />
+              )}
+
+              {labState.tab === 'complex' && (
+                <ComplexConformalLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  mapId={labState.cpxMap}
+                  onMapChange={(cpxMap) => setLabState((prev) => ({ ...prev, cpxMap }))}
+                  zx={labState.cpxZx}
+                  zy={labState.cpxZy}
+                  onZChange={(cpxZx, cpxZy) => setLabState((prev) => ({ ...prev, cpxZx, cpxZy }))}
+                  onTelemetry={setTelemetry}
+                />
+              )}
+
+              {labState.tab === 'taylor' && (
+                <TaylorRiemannLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  fnId={labState.tayFn}
+                  onFnChange={(tayFn) => setLabState((prev) => ({ ...prev, tayFn }))}
+                  center={labState.tayCenter}
+                  onCenterChange={(tayCenter) => setLabState((prev) => ({ ...prev, tayCenter }))}
+                  degree={labState.tayDeg}
+                  onDegreeChange={(tayDeg) => setLabState((prev) => ({ ...prev, tayDeg }))}
+                  integMethod={labState.tayMethod}
+                  onIntegMethodChange={(tayMethod) =>
+                    setLabState((prev) => ({ ...prev, tayMethod }))
+                  }
+                  panels={labState.tayPanels}
+                  onPanelsChange={(tayPanels) => setLabState((prev) => ({ ...prev, tayPanels }))}
+                  onTelemetry={setTelemetry}
+                />
+              )}
+
+              {labState.tab === 'roc' && (
+                <RocMetricsLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  threshold={labState.rocThresh}
+                  onThresholdChange={(rocThresh) => setLabState((prev) => ({ ...prev, rocThresh }))}
+                  separation={labState.rocSep}
+                  onSeparationChange={(rocSep) => setLabState((prev) => ({ ...prev, rocSep }))}
+                  posRatio={labState.rocImbal}
+                  onPosRatioChange={(rocImbal) => setLabState((prev) => ({ ...prev, rocImbal }))}
+                  onTelemetry={setTelemetry}
+                />
+              )}
+
+              {labState.tab === 'manifold' && (
+                <ManifoldLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  dataset={labState.manDataset}
+                  onDatasetChange={(manDataset) => setLabState((prev) => ({ ...prev, manDataset }))}
+                  perplexity={labState.manPerp}
+                  onPerplexityChange={(manPerp) => setLabState((prev) => ({ ...prev, manPerp }))}
+                  nNeighbors={labState.manNeighbors}
+                  onNNeighborsChange={(manNeighbors) =>
+                    setLabState((prev) => ({ ...prev, manNeighbors }))
+                  }
+                  onTelemetry={setTelemetry}
+                />
+              )}
+
+              {labState.tab === 'cnn' && (
+                <CnnFilterLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  kernelId={labState.cnnKernel}
+                  onKernelIdChange={(cnnKernel) => setLabState((prev) => ({ ...prev, cnnKernel }))}
+                  presetId={labState.cnnPreset}
+                  onPresetIdChange={(cnnPreset) => setLabState((prev) => ({ ...prev, cnnPreset }))}
+                  stride={labState.cnnStride}
+                  onStrideChange={(cnnStride) => setLabState((prev) => ({ ...prev, cnnStride }))}
+                  padding={labState.cnnPadding}
+                  onPaddingChange={(cnnPadding) => setLabState((prev) => ({ ...prev, cnnPadding }))}
+                  useRelu={labState.cnnRelu}
+                  onUseReluChange={(cnnRelu) => setLabState((prev) => ({ ...prev, cnnRelu }))}
+                  poolMode={labState.cnnPool}
+                  onPoolModeChange={(cnnPool) => setLabState((prev) => ({ ...prev, cnnPool }))}
+                  onTelemetry={setTelemetry}
+                />
+              )}
+
+              {labState.tab === 'attention' && (
+                <AttentionLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  text={labState.attText}
+                  onTextChange={(attText) => setLabState((prev) => ({ ...prev, attText }))}
+                  causalMask={labState.attCausal}
+                  onCausalMaskChange={(attCausal) => setLabState((prev) => ({ ...prev, attCausal }))}
+                  head={labState.attHead}
+                  onHeadChange={(attHead) => setLabState((prev) => ({ ...prev, attHead }))}
+                  temperature={labState.attTemp}
+                  onTemperatureChange={(attTemp) => setLabState((prev) => ({ ...prev, attTemp }))}
+                  onTelemetry={setTelemetry}
+                />
+              )}
+
+              {labState.tab === 'diffusion' && (
+                <DiffusionLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  target={labState.diffTarget}
+                  onTargetChange={(diffTarget) => setLabState((prev) => ({ ...prev, diffTarget }))}
+                  stepT={labState.diffStep}
+                  onStepTChange={(diffStep) => setLabState((prev) => ({ ...prev, diffStep }))}
+                  onTelemetry={setTelemetry}
+                />
+              )}
+
+              {labState.tab === 'rl' && (
+                <RlGridworldLab
+                  fpsTarget={labState.fps}
+                  isPlaying={isPlaying}
+                  speed={labState.speed}
+                  stepSignal={stepSignal}
+                  resetSignal={resetSignal}
+                  algo={labState.rlAlgo}
+                  onAlgoChange={(rlAlgo) => setLabState((prev) => ({ ...prev, rlAlgo }))}
+                  alpha={labState.rlAlpha}
+                  onAlphaChange={(rlAlpha) => setLabState((prev) => ({ ...prev, rlAlpha }))}
+                  gamma={labState.rlGamma}
+                  onGammaChange={(rlGamma) => setLabState((prev) => ({ ...prev, rlGamma }))}
+                  epsilon={labState.rlEpsilon}
+                  onEpsilonChange={(rlEpsilon) => setLabState((prev) => ({ ...prev, rlEpsilon }))}
+                  slip={labState.rlSlip}
+                  onSlipChange={(rlSlip) => setLabState((prev) => ({ ...prev, rlSlip }))}
+                  onTelemetry={setTelemetry}
+                />
+              )}
+            </Suspense>
           </ErrorBoundary>
         </main>
+
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          items={commandItems}
+          activeTab={labState.tab}
+          onSelect={(tab) => setLabState((prev) => ({ ...prev, tab }))}
+        />
       </div>
     </ErrorBoundary>
   );

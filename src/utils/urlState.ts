@@ -13,7 +13,15 @@ export type TabId =
   | 'svm'
   | 'probability'
   | 'backprop'
-  | 'search';
+  | 'search'
+  | 'complex'
+  | 'taylor'
+  | 'roc'
+  | 'manifold'
+  | 'cnn'
+  | 'attention'
+  | 'diffusion'
+  | 'rl';
 
 export type GraphMode =
   | 'explicit'
@@ -66,6 +74,27 @@ export type SearchModeId = 'grid' | 'gametree';
 export type GridAlgoId = 'bfs' | 'dfs' | 'ucs' | 'greedy' | 'astar';
 export type GridHeuristicId = 'manhattan' | 'euclidean';
 export type GameAlgoId = 'minimax' | 'alphabeta';
+
+// Tab 13: Complex & Conformal Maps
+export type ComplexMapId = 'z2' | 'z3' | 'sqrt' | 'exp' | 'inv' | 'joukowsky';
+
+// Tab 14: Taylor & Riemann Series
+export type TaylorFnId = 'exp' | 'sin' | 'cos' | 'ln1p' | 'inv1m';
+export type IntegMethodId = 'left' | 'midpoint' | 'trapezoid' | 'simpson';
+
+// Tab 16: t-SNE vs. UMAP Manifolds
+export type ManifoldDatasetId = 'swiss' | 'rings' | 'moons' | 'star';
+
+// Tab 17: CNN Filter Studio
+export type CnnKernelId = 'sobel_x' | 'sobel_y' | 'laplacian' | 'sharpen' | 'blur' | 'custom';
+export type CnnPoolId = 'none' | 'max' | 'avg';
+export type CnnPresetId = 'digit7' | 'cross' | 'diag' | 'circle' | 'checker';
+
+// Tab 19: Diffusion Generative Lab
+export type DiffTargetId = 'spiral' | 'moons' | 'ring' | 'grid';
+
+// Tab 20: RL & Q-Learning Gridworld
+export type RlAlgoId = 'qlearning' | 'value_iter';
 
 export interface ShareableLabState {
   tab: TabId;
@@ -142,6 +171,45 @@ export interface ShareableLabState {
   gridAlgo: GridAlgoId;
   gridHeuristic: GridHeuristicId;
   gameAlgo: GameAlgoId;
+  // Tab 13
+  cpxMap: ComplexMapId;
+  cpxZx: number;
+  cpxZy: number;
+  // Tab 14
+  tayFn: TaylorFnId;
+  tayCenter: number;
+  tayDeg: number;
+  tayMethod: IntegMethodId;
+  tayPanels: number;
+  // Tab 15
+  rocThresh: number;
+  rocSep: number;
+  rocImbal: number;
+  // Tab 16
+  manDataset: ManifoldDatasetId;
+  manPerp: number;
+  manNeighbors: number;
+  // Tab 17
+  cnnKernel: CnnKernelId;
+  cnnPreset: CnnPresetId;
+  cnnStride: number;
+  cnnPadding: number;
+  cnnRelu: boolean;
+  cnnPool: CnnPoolId;
+  // Tab 18
+  attText: string;
+  attCausal: boolean;
+  attHead: number;
+  attTemp: number;
+  // Tab 19
+  diffTarget: DiffTargetId;
+  diffStep: number;
+  // Tab 20
+  rlAlgo: RlAlgoId;
+  rlAlpha: number;
+  rlGamma: number;
+  rlEpsilon: number;
+  rlSlip: number;
 }
 
 const VALID_TABS: readonly TabId[] = [
@@ -157,9 +225,17 @@ const VALID_TABS: readonly TabId[] = [
   'probability',
   'backprop',
   'search',
+  'complex',
+  'taylor',
+  'roc',
+  'manifold',
+  'cnn',
+  'attention',
+  'diffusion',
+  'rl',
 ];
 
-const VALID_FPS: readonly FpsTarget[] = ['auto', '60', '120', '144', 'uncapped'];
+const VALID_FPS: readonly FpsTarget[] = ['30', 'auto', '60', '120', '144', 'uncapped'];
 const VALID_GRAPH_MODES: readonly GraphMode[] = [
   'explicit',
   'implicit',
@@ -199,6 +275,15 @@ const VALID_SEARCH_MODES: readonly SearchModeId[] = ['grid', 'gametree'];
 const VALID_GRID_ALGOS: readonly GridAlgoId[] = ['bfs', 'dfs', 'ucs', 'greedy', 'astar'];
 const VALID_GRID_HEURISTICS: readonly GridHeuristicId[] = ['manhattan', 'euclidean'];
 const VALID_GAME_ALGOS: readonly GameAlgoId[] = ['minimax', 'alphabeta'];
+const VALID_CPX_MAPS: readonly ComplexMapId[] = ['z2', 'z3', 'sqrt', 'exp', 'inv', 'joukowsky'];
+const VALID_TAY_FNS: readonly TaylorFnId[] = ['exp', 'sin', 'cos', 'ln1p', 'inv1m'];
+const VALID_INTEG_METHODS: readonly IntegMethodId[] = ['left', 'midpoint', 'trapezoid', 'simpson'];
+const VALID_MAN_DATASETS: readonly ManifoldDatasetId[] = ['swiss', 'rings', 'moons', 'star'];
+const VALID_CNN_KERNELS: readonly CnnKernelId[] = ['sobel_x', 'sobel_y', 'laplacian', 'sharpen', 'blur', 'custom'];
+const VALID_CNN_POOLS: readonly CnnPoolId[] = ['none', 'max', 'avg'];
+const VALID_CNN_PRESETS: readonly CnnPresetId[] = ['digit7', 'cross', 'diag', 'circle', 'checker'];
+const VALID_DIFF_TARGETS: readonly DiffTargetId[] = ['spiral', 'moons', 'ring', 'grid'];
+const VALID_RL_ALGOS: readonly RlAlgoId[] = ['qlearning', 'value_iter'];
 
 export const DEFAULT_SHAREABLE_STATE: ShareableLabState = {
   tab: 'graph',
@@ -263,6 +348,37 @@ export const DEFAULT_SHAREABLE_STATE: ShareableLabState = {
   gridAlgo: 'astar',
   gridHeuristic: 'manhattan',
   gameAlgo: 'alphabeta',
+  cpxMap: 'z2',
+  cpxZx: 1.1,
+  cpxZy: 0.7,
+  tayFn: 'sin',
+  tayCenter: 0.0,
+  tayDeg: 5,
+  tayMethod: 'midpoint',
+  tayPanels: 12,
+  rocThresh: 0.0,
+  rocSep: 1.8,
+  rocImbal: 0.5,
+  manDataset: 'swiss',
+  manPerp: 15,
+  manNeighbors: 10,
+  cnnKernel: 'sobel_x',
+  cnnPreset: 'digit7',
+  cnnStride: 1,
+  cnnPadding: 1,
+  cnnRelu: true,
+  cnnPool: 'max',
+  attText: "The animal didn't cross the street because it was too tired",
+  attCausal: false,
+  attHead: 1,
+  attTemp: 1.0,
+  diffTarget: 'spiral',
+  diffStep: 18,
+  rlAlgo: 'qlearning',
+  rlAlpha: 0.2,
+  rlGamma: 0.92,
+  rlEpsilon: 0.25,
+  rlSlip: 0.1,
 };
 
 function sanitizeStr(val: string | null, fallback: string, maxLen = 180): string {
@@ -445,6 +561,62 @@ export function decodeUrlState(search: string): Partial<ShareableLabState> {
     const gma = pickEnum(params.get('gma'), VALID_GAME_ALGOS);
     if (gma) out.gameAlgo = gma;
 
+    // Tab 13
+    const cpxM = pickEnum(params.get('cm'), VALID_CPX_MAPS);
+    if (cpxM) out.cpxMap = cpxM;
+    if (params.has('czx')) out.cpxZx = parseBoundedNum(params.get('czx'), DEFAULT_SHAREABLE_STATE.cpxZx, -3, 3);
+    if (params.has('czy')) out.cpxZy = parseBoundedNum(params.get('czy'), DEFAULT_SHAREABLE_STATE.cpxZy, -3, 3);
+
+    // Tab 14
+    const tf = pickEnum(params.get('tf'), VALID_TAY_FNS);
+    if (tf) out.tayFn = tf;
+    if (params.has('tx0')) out.tayCenter = parseBoundedNum(params.get('tx0'), DEFAULT_SHAREABLE_STATE.tayCenter, -3, 3);
+    if (params.has('tdg')) out.tayDeg = Math.round(parseBoundedNum(params.get('tdg'), DEFAULT_SHAREABLE_STATE.tayDeg, 0, 15));
+    const tm2 = pickEnum(params.get('tmt'), VALID_INTEG_METHODS);
+    if (tm2) out.tayMethod = tm2;
+    if (params.has('tpn')) out.tayPanels = Math.round(parseBoundedNum(params.get('tpn'), DEFAULT_SHAREABLE_STATE.tayPanels, 4, 100));
+
+    // Tab 15
+    if (params.has('rth')) out.rocThresh = parseBoundedNum(params.get('rth'), DEFAULT_SHAREABLE_STATE.rocThresh, -4, 4);
+    if (params.has('rsep')) out.rocSep = parseBoundedNum(params.get('rsep'), DEFAULT_SHAREABLE_STATE.rocSep, 0.2, 4.0);
+    if (params.has('rimb')) out.rocImbal = parseBoundedNum(params.get('rimb'), DEFAULT_SHAREABLE_STATE.rocImbal, 0.01, 0.5);
+
+    // Tab 16
+    const mds = pickEnum(params.get('mds'), VALID_MAN_DATASETS);
+    if (mds) out.manDataset = mds;
+    if (params.has('mprp')) out.manPerp = Math.round(parseBoundedNum(params.get('mprp'), DEFAULT_SHAREABLE_STATE.manPerp, 5, 50));
+    if (params.has('mnn')) out.manNeighbors = Math.round(parseBoundedNum(params.get('mnn'), DEFAULT_SHAREABLE_STATE.manNeighbors, 3, 30));
+
+    // Tab 17
+    const ck = pickEnum(params.get('cnk'), VALID_CNN_KERNELS);
+    if (ck) out.cnnKernel = ck;
+    const cp = pickEnum(params.get('cnp'), VALID_CNN_PRESETS);
+    if (cp) out.cnnPreset = cp;
+    if (params.has('cns2')) out.cnnStride = Math.round(parseBoundedNum(params.get('cns2'), DEFAULT_SHAREABLE_STATE.cnnStride, 1, 3));
+    if (params.has('cnpd')) out.cnnPadding = Math.round(parseBoundedNum(params.get('cnpd'), DEFAULT_SHAREABLE_STATE.cnnPadding, 0, 2));
+    if (params.has('cnr')) out.cnnRelu = params.get('cnr') !== '0';
+    const cpl = pickEnum(params.get('cnpl'), VALID_CNN_POOLS);
+    if (cpl) out.cnnPool = cpl;
+
+    // Tab 18
+    if (params.has('atxt')) out.attText = sanitizeStr(params.get('atxt'), DEFAULT_SHAREABLE_STATE.attText, 140);
+    if (params.has('acau')) out.attCausal = params.get('acau') === '1';
+    if (params.has('ahd')) out.attHead = Math.round(parseBoundedNum(params.get('ahd'), DEFAULT_SHAREABLE_STATE.attHead, 1, 4));
+    if (params.has('atmp')) out.attTemp = parseBoundedNum(params.get('atmp'), DEFAULT_SHAREABLE_STATE.attTemp, 0.2, 3.0);
+
+    // Tab 19
+    const dt = pickEnum(params.get('dft'), VALID_DIFF_TARGETS);
+    if (dt) out.diffTarget = dt;
+    if (params.has('dfs')) out.diffStep = Math.round(parseBoundedNum(params.get('dfs'), DEFAULT_SHAREABLE_STATE.diffStep, 0, 50));
+
+    // Tab 20
+    const rla = pickEnum(params.get('rla'), VALID_RL_ALGOS);
+    if (rla) out.rlAlgo = rla;
+    if (params.has('rlal')) out.rlAlpha = parseBoundedNum(params.get('rlal'), DEFAULT_SHAREABLE_STATE.rlAlpha, 0.05, 1.0);
+    if (params.has('rlg')) out.rlGamma = parseBoundedNum(params.get('rlg'), DEFAULT_SHAREABLE_STATE.rlGamma, 0.5, 0.99);
+    if (params.has('rle')) out.rlEpsilon = parseBoundedNum(params.get('rle'), DEFAULT_SHAREABLE_STATE.rlEpsilon, 0, 1.0);
+    if (params.has('rls')) out.rlSlip = parseBoundedNum(params.get('rls'), DEFAULT_SHAREABLE_STATE.rlSlip, 0, 0.4);
+
     return out;
   } catch {
     return {};
@@ -534,6 +706,45 @@ export function encodeUrlState(state: ShareableLabState): string {
     params.set('ga', state.gridAlgo);
     params.set('gh', state.gridHeuristic);
     params.set('gma', state.gameAlgo);
+  } else if (state.tab === 'complex') {
+    params.set('cm', state.cpxMap);
+    params.set('czx', state.cpxZx.toFixed(2));
+    params.set('czy', state.cpxZy.toFixed(2));
+  } else if (state.tab === 'taylor') {
+    params.set('tf', state.tayFn);
+    params.set('tx0', state.tayCenter.toFixed(2));
+    params.set('tdg', String(state.tayDeg));
+    params.set('tmt', state.tayMethod);
+    params.set('tpn', String(state.tayPanels));
+  } else if (state.tab === 'roc') {
+    params.set('rth', state.rocThresh.toFixed(2));
+    params.set('rsep', state.rocSep.toFixed(2));
+    params.set('rimb', state.rocImbal.toFixed(2));
+  } else if (state.tab === 'manifold') {
+    params.set('mds', state.manDataset);
+    params.set('mprp', String(state.manPerp));
+    params.set('mnn', String(state.manNeighbors));
+  } else if (state.tab === 'cnn') {
+    params.set('cnk', state.cnnKernel);
+    params.set('cnp', state.cnnPreset);
+    params.set('cns2', String(state.cnnStride));
+    params.set('cnpd', String(state.cnnPadding));
+    params.set('cnr', state.cnnRelu ? '1' : '0');
+    params.set('cnpl', state.cnnPool);
+  } else if (state.tab === 'attention') {
+    params.set('atxt', state.attText);
+    params.set('acau', state.attCausal ? '1' : '0');
+    params.set('ahd', String(state.attHead));
+    params.set('atmp', state.attTemp.toFixed(2));
+  } else if (state.tab === 'diffusion') {
+    params.set('dft', state.diffTarget);
+    params.set('dfs', String(state.diffStep));
+  } else if (state.tab === 'rl') {
+    params.set('rla', state.rlAlgo);
+    params.set('rlal', state.rlAlpha.toFixed(2));
+    params.set('rlg', state.rlGamma.toFixed(2));
+    params.set('rle', state.rlEpsilon.toFixed(2));
+    params.set('rls', state.rlSlip.toFixed(2));
   }
 
   const url = new URL(window.location.href);

@@ -177,7 +177,7 @@ export function useHiDPICanvas(
   const [size, setSize] = useState<CanvasSize>({
     width: 800,
     height: 600,
-    dpr: typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 3) : 1,
+    dpr: typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1,
   });
 
   const onResizeRef = useRef(onResize);
@@ -193,7 +193,7 @@ export function useHiDPICanvas(
       const rect = parent.getBoundingClientRect();
       const width = Math.max(1, Math.floor(rect.width));
       const height = Math.max(1, Math.floor(rect.height));
-      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const targetW = Math.floor(width * dpr);
       const targetH = Math.floor(height * dpr);
       if (canvas.width !== targetW || canvas.height !== targetH) {
