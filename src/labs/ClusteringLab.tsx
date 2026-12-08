@@ -241,7 +241,7 @@ export const ClusteringLab: React.FC<ClusteringLabProps> = ({
 
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   const [toolMode, setToolMode] = useState<'add' | 'pan'>('add');
@@ -1115,6 +1115,39 @@ export const ClusteringLab: React.FC<ClusteringLabProps> = ({
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
+          {...bindTouchGestures(size, {
+            onStart: (sx, sy, hitRadius) => {
+              const vp = viewportRef.current;
+              for (let c = 0; c < compsRef.current.length; c++) {
+                const cmp = compsRef.current[c]!;
+                const sp = worldToScreen(cmp.mx, cmp.my, vp, size.width, size.height);
+                if (Math.hypot(sx - sp.sx, sy - sp.sy) < hitRadius) {
+                  dragTargetRef.current = { kind: 'centroid', idx: c };
+                  return true;
+                }
+              }
+              return false;
+            },
+            onMove: (sx, sy) => {
+              if (dragTargetRef.current.kind === 'centroid') {
+                const cmp = compsRef.current[dragTargetRef.current.idx];
+                if (cmp) {
+                  const { wx, wy } = screenToWorld(sx, sy, viewportRef.current, size.width, size.height);
+                  cmp.mx = wx;
+                  cmp.my = wy;
+                  offscreenKeyRef.current = '';
+                  const m = runEStep(algo, k);
+                  setStats((prev) => ({ ...prev, metric: m }));
+                }
+              }
+            },
+            onEnd: () => {
+              dragTargetRef.current = { kind: 'none', idx: -1 };
+            },
+            onCancel: () => {
+              dragTargetRef.current = { kind: 'none', idx: -1 };
+            },
+          })}
           className={`w-full h-full block ${
             spaceDown || toolMode === 'pan' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

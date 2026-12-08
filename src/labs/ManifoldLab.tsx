@@ -308,7 +308,7 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP, 0.4, 5.0);
 
   const highDimRef = useRef<HighDimPoint[]>([]);
@@ -782,6 +782,7 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
           onMouseLeave={() => {
             dragRef.current = false;
           }}
+          {...bindTouchGestures(size)}
           className={`w-full h-full block ${
             spaceDown ? 'cursor-grab active:cursor-grabbing' : 'cursor-grab'
           }`}

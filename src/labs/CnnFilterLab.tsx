@@ -115,7 +115,7 @@ export const CnnFilterLab: React.FC<CnnFilterLabProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP, 6, 80);
 
   const [brushMode, setBrushMode] = useState<'paint' | 'erase' | 'pan'>('paint');
@@ -696,6 +696,23 @@ export const CnnFilterLab: React.FC<CnnFilterLabProps> = ({
           onMouseLeave={() => {
             dragRef.current = 'none';
           }}
+          {...bindTouchGestures(size, {
+            onStart: (sx, sy) => {
+              if (brushMode === 'pan') return false;
+              dragRef.current = 'paint';
+              paintPixelAt(sx, sy);
+              return true;
+            },
+            onMove: (sx, sy) => {
+              if (dragRef.current === 'paint') paintPixelAt(sx, sy);
+            },
+            onEnd: () => {
+              dragRef.current = 'none';
+            },
+            onCancel: () => {
+              dragRef.current = 'none';
+            },
+          })}
           className={`w-full h-full block ${
             spaceDown || brushMode === 'pan' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

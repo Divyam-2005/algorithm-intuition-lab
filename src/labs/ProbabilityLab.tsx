@@ -163,7 +163,7 @@ export const ProbabilityLab: React.FC<ProbabilityLabProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, setViewport } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, setViewport, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   const [showCdf, setShowCdf] = useState(true);
@@ -941,6 +941,40 @@ export const ProbabilityLab: React.FC<ProbabilityLabProps> = ({
           onMouseLeave={() => {
             dragRef.current = 'none';
           }}
+          {...bindTouchGestures(size, {
+            onStart: (sx, sy, hitRadius) => {
+              if (mode === 'pdf') {
+                const vp = viewportRef.current;
+                const yM = clamp(worldToScreen(0, 0, vp, size.width, size.height).sy, 18, size.height - 18);
+                const ax = worldToScreen(boundA, 0, vp, size.width, size.height).sx;
+                const bx = worldToScreen(boundB, 0, vp, size.width, size.height).sx;
+                if (Math.hypot(sx - ax, sy - yM) < hitRadius) {
+                  dragRef.current = 'boundA';
+                  return true;
+                }
+                if (Math.hypot(sx - bx, sy - yM) < hitRadius) {
+                  dragRef.current = 'boundB';
+                  return true;
+                }
+              }
+              return false;
+            },
+            onMove: (sx, sy) => {
+              if (dragRef.current === 'boundA') {
+                const { wx } = screenToWorld(sx, sy, viewportRef.current, size.width, size.height);
+                onBoundAChange(Number(clamp(wx, -10, 20).toFixed(2)));
+              } else if (dragRef.current === 'boundB') {
+                const { wx } = screenToWorld(sx, sy, viewportRef.current, size.width, size.height);
+                onBoundBChange(Number(clamp(wx, -10, 20).toFixed(2)));
+              }
+            },
+            onEnd: () => {
+              dragRef.current = 'none';
+            },
+            onCancel: () => {
+              dragRef.current = 'none';
+            },
+          })}
           className={`w-full h-full block ${
             spaceDown ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

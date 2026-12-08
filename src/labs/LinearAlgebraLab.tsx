@@ -218,7 +218,7 @@ export const LinearAlgebraLab: React.FC<LinearAlgebraProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   const [morphT, setMorphT] = useState(1.0);
@@ -830,6 +830,45 @@ export const LinearAlgebraLab: React.FC<LinearAlgebraProps> = ({
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
+          {...bindTouchGestures(size, {
+            onStart: (sx, sy, hitRadius) => {
+              const vp = viewportRef.current;
+              const [a, b, c, d] = displayMatRef.current;
+              const iTip = worldToScreen(a, c, vp, size.width, size.height);
+              const jTip = worldToScreen(b, d, vp, size.width, size.height);
+              if (Math.hypot(sx - iTip.sx, sy - iTip.sy) < hitRadius) {
+                dragModeRef.current = 'ihat';
+                isDirectDragRef.current = true;
+                setMorphT(1.0);
+                return true;
+              }
+              if (Math.hypot(sx - jTip.sx, sy - jTip.sy) < hitRadius) {
+                dragModeRef.current = 'jhat';
+                isDirectDragRef.current = true;
+                setMorphT(1.0);
+                return true;
+              }
+              return false;
+            },
+            onMove: (sx, sy) => {
+              const { wx, wy } = screenToWorld(sx, sy, viewportRef.current, size.width, size.height);
+              const nx = Number(clamp(wx, -6, 6).toFixed(2));
+              const ny = Number(clamp(wy, -6, 6).toFixed(2));
+              if (dragModeRef.current === 'ihat') {
+                onMatrixChange([nx, matrix[1], ny, matrix[3]]);
+              } else if (dragModeRef.current === 'jhat') {
+                onMatrixChange([matrix[0], nx, matrix[2], ny]);
+              }
+            },
+            onEnd: () => {
+              dragModeRef.current = 'none';
+              isDirectDragRef.current = false;
+            },
+            onCancel: () => {
+              dragModeRef.current = 'none';
+              isDirectDragRef.current = false;
+            },
+          })}
           className={`w-full h-full block ${
             spaceDown ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

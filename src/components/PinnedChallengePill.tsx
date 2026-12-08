@@ -60,7 +60,7 @@ export const PinnedChallengePill: React.FC<PinnedChallengePillProps> = ({
     evaluations[0]!;
 
   return (
-    <div className="absolute bottom-3 left-3 z-20 max-w-[310px] rounded-xl bg-[#111827]/90 backdrop-blur-md border border-[#263246] shadow-2xl p-2.5 space-y-1.5">
+    <div className="absolute bottom-14 md:bottom-3 left-3 z-20 max-w-[310px] rounded-xl bg-[#111827]/90 backdrop-blur-md border border-[#263246] shadow-2xl p-2.5 space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"

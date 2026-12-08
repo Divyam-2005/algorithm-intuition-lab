@@ -107,7 +107,7 @@ export const TaylorRiemannLab: React.FC<TaylorRiemannLabProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   const [showRiemann, setShowRiemann] = useState(true);
@@ -601,6 +601,46 @@ export const TaylorRiemannLab: React.FC<TaylorRiemannLabProps> = ({
           onMouseLeave={() => {
             dragRef.current = 'none';
           }}
+          {...bindTouchGestures(size, {
+            onStart: (sx, sy, hitRadius) => {
+              const vp = viewportRef.current;
+              const yPos = clamp(worldToScreen(0, 0, vp, size.width, size.height).sy, 18, size.height - 18);
+              const sx0 = worldToScreen(center, 0, vp, size.width, size.height).sx;
+              if (Math.hypot(sx - sx0, sy - yPos) < hitRadius) {
+                dragRef.current = 'x0';
+                return true;
+              }
+              if (showRiemann) {
+                const sxa = worldToScreen(boundA, 0, vp, size.width, size.height).sx;
+                const sxb = worldToScreen(boundB, 0, vp, size.width, size.height).sx;
+                if (Math.hypot(sx - sxa, sy - yPos) < hitRadius) {
+                  dragRef.current = 'a';
+                  return true;
+                }
+                if (Math.hypot(sx - sxb, sy - yPos) < hitRadius) {
+                  dragRef.current = 'b';
+                  return true;
+                }
+              }
+              return false;
+            },
+            onMove: (sx, sy) => {
+              const { wx } = screenToWorld(sx, sy, viewportRef.current, size.width, size.height);
+              if (dragRef.current === 'x0') {
+                onCenterChange(Number(clamp(wx, fnId === 'ln1p' ? -0.85 : -3, fnId === 'inv1m' ? 0.85 : 3).toFixed(2)));
+              } else if (dragRef.current === 'a') {
+                setBoundA(Number(clamp(wx, -6, 6).toFixed(2)));
+              } else if (dragRef.current === 'b') {
+                setBoundB(Number(clamp(wx, -6, 6).toFixed(2)));
+              }
+            },
+            onEnd: () => {
+              dragRef.current = 'none';
+            },
+            onCancel: () => {
+              dragRef.current = 'none';
+            },
+          })}
           className={`w-full h-full block ${
             spaceDown ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

@@ -252,7 +252,7 @@ export const PcaLab: React.FC<PcaLabProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   const [toolMode, setToolMode] = useState<'edit' | 'pan'>('edit');
@@ -769,6 +769,45 @@ export const PcaLab: React.FC<PcaLabProps> = ({
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
+          {...bindTouchGestures(size, {
+            onStart: (sx, sy, hitRadius) => {
+              if (toolMode === 'pan') return false;
+              const vp = viewportRef.current;
+              const pts = pointsRef.current;
+              let bestIdx = -1;
+              let bestD = hitRadius;
+              for (let i = 0; i < pts.length; i++) {
+                const sp = worldToScreen(pts[i]!.x, pts[i]!.y, vp, size.width, size.height);
+                const d = Math.hypot(sx - sp.sx, sy - sp.sy);
+                if (d < bestD) {
+                  bestD = d;
+                  bestIdx = i;
+                }
+              }
+              if (bestIdx !== -1) {
+                dragRef.current = { kind: 'point', idx: bestIdx };
+                return true;
+              }
+              return false;
+            },
+            onMove: (sx, sy) => {
+              if (dragRef.current.kind === 'point') {
+                const pt = pointsRef.current[dragRef.current.idx];
+                if (pt) {
+                  const { wx, wy } = screenToWorld(sx, sy, viewportRef.current, size.width, size.height);
+                  pt.x = clamp(wx, -10, 10);
+                  pt.y = clamp(wy, -10, 10);
+                  setDataVer((v) => v + 1);
+                }
+              }
+            },
+            onEnd: () => {
+              dragRef.current = { kind: 'none', idx: -1 };
+            },
+            onCancel: () => {
+              dragRef.current = { kind: 'none', idx: -1 };
+            },
+          })}
           className={`w-full h-full block ${
             spaceDown || toolMode === 'pan' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

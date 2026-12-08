@@ -202,7 +202,7 @@ export const OptimizerRaceLab: React.FC<OptimizerRaceProps> = ({
 
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   const [enabled, setEnabled] = useState<Record<OptimizerId, boolean>>({
@@ -1030,6 +1030,28 @@ export const OptimizerRaceLab: React.FC<OptimizerRaceProps> = ({
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
+          {...bindTouchGestures(size, {
+            onStart: (sx, sy, hitRadius) => {
+              const startSp = worldToScreen(startX, startY, viewportRef.current, size.width, size.height);
+              if (Math.hypot(sx - startSp.sx, sy - startSp.sy) < hitRadius) {
+                dragModeRef.current = 'start';
+                return true;
+              }
+              return false;
+            },
+            onMove: (sx, sy) => {
+              if (dragModeRef.current === 'start') {
+                const { wx, wy } = screenToWorld(sx, sy, viewportRef.current, size.width, size.height);
+                onStartChange(Number(clamp(wx, -6, 6).toFixed(2)), Number(clamp(wy, -6, 6).toFixed(2)));
+              }
+            },
+            onEnd: () => {
+              dragModeRef.current = 'none';
+            },
+            onCancel: () => {
+              dragModeRef.current = 'none';
+            },
+          })}
           className={`w-full h-full block ${
             spaceDown ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

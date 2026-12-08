@@ -143,7 +143,7 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
 
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   // Additional equations & mode-specific state
@@ -2138,6 +2138,55 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
             dragModeRef.current = 'none';
             hoverScreenRef.current = null;
           }}
+          {...bindTouchGestures(size, {
+            onStart: (sx, sy, hitRadius) => {
+              lastMouseRef.current = { x: sx, y: sy };
+              if (mode === 'surface3d' && surfaceView === '3d') {
+                dragModeRef.current = 'rotate3d';
+                return true;
+              }
+              if (mode === 'explicit' && showIntegral) {
+                const vp = viewportRef.current;
+                const originY = clamp(
+                  worldToScreen(0, 0, vp, size.width, size.height).sy,
+                  16,
+                  size.height - 16
+                );
+                const ax = worldToScreen(integralA, 0, vp, size.width, size.height).sx;
+                const bx = worldToScreen(integralB, 0, vp, size.width, size.height).sx;
+                if (Math.hypot(sx - ax, sy - originY) < hitRadius) {
+                  dragModeRef.current = 'boundA';
+                  return true;
+                }
+                if (Math.hypot(sx - bx, sy - originY) < hitRadius) {
+                  dragModeRef.current = 'boundB';
+                  return true;
+                }
+              }
+              return false;
+            },
+            onMove: (sx, sy) => {
+              const dx = sx - lastMouseRef.current.x;
+              const dy = sy - lastMouseRef.current.y;
+              lastMouseRef.current = { x: sx, y: sy };
+              if (dragModeRef.current === 'rotate3d') {
+                setYaw((y) => y + dx * 0.008);
+                setPitch((p) => clamp(p + dy * 0.008, -1.45, 1.45));
+              } else if (dragModeRef.current === 'boundA') {
+                const { wx } = screenToWorld(sx, sy, viewportRef.current, size.width, size.height);
+                setIntegralA(Number(wx.toFixed(2)));
+              } else if (dragModeRef.current === 'boundB') {
+                const { wx } = screenToWorld(sx, sy, viewportRef.current, size.width, size.height);
+                setIntegralB(Number(wx.toFixed(2)));
+              }
+            },
+            onEnd: () => {
+              dragModeRef.current = 'none';
+            },
+            onCancel: () => {
+              dragModeRef.current = 'none';
+            },
+          })}
           className={`w-full h-full block ${
             spaceDown ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

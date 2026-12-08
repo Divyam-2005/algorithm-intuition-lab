@@ -24,6 +24,41 @@
   display: none !important;
 }
 
+/* Prevent mobile browser swipe/zoom hijacking over interactive simulation canvases */
+main canvas {
+  touch-action: none;
+}
+
+/* Responsive Mobile (< 768px) Collapsible Parameter Bottom Sheet */
+@media (max-width: 767px) {
+  :root[data-mobile-controls='closed'] main aside {
+    display: none !important;
+  }
+
+  :root[data-mobile-controls='open'] main aside {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    max-height: 70vh !important;
+    z-index: 45 !important;
+    border-top: 1px solid #263246 !important;
+    border-right: none !important;
+    border-bottom: none !important;
+    border-top-left-radius: 1rem !important;
+    border-top-right-radius: 1rem !important;
+    padding-bottom: 4.25rem !important;
+    box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.65) !important;
+  }
+
+  :root[data-theme='light'][data-mobile-controls='open'] main aside {
+    border-top-color: #cbd5e1 !important;
+    box-shadow: 0 -12px 32px rgba(15, 23, 42, 0.16) !important;
+  }
+}
+
 /* Scientific Dark Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

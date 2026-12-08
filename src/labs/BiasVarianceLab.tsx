@@ -249,7 +249,7 @@ export const BiasVarianceLab: React.FC<BiasVarianceLabProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   const [sampleCount, setSampleCount] = useState(18);
@@ -901,6 +901,45 @@ export const BiasVarianceLab: React.FC<BiasVarianceLabProps> = ({
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
+          {...bindTouchGestures(size, {
+            onStart: (sx, sy, hitRadius) => {
+              if (toolMode === 'pan') return false;
+              const vp = viewportRef.current;
+              const pts = samplesRef.current;
+              let bestIdx = -1;
+              let bestD = hitRadius;
+              for (let i = 0; i < pts.length; i++) {
+                const sp = worldToScreen(pts[i]!.x, pts[i]!.y, vp, size.width, size.height);
+                const d = Math.hypot(sx - sp.sx, sy - sp.sy);
+                if (d < bestD) {
+                  bestD = d;
+                  bestIdx = i;
+                }
+              }
+              if (bestIdx !== -1) {
+                dragRef.current = { kind: 'point', idx: bestIdx };
+                return true;
+              }
+              return false;
+            },
+            onMove: (sx, sy) => {
+              if (dragRef.current.kind === 'point') {
+                const pt = samplesRef.current[dragRef.current.idx];
+                if (pt) {
+                  const { wx, wy } = screenToWorld(sx, sy, viewportRef.current, size.width, size.height);
+                  pt.x = clamp(wx, -2.3, 2.3);
+                  pt.y = clamp(wy, -5, 5);
+                  setDataVer((v) => v + 1);
+                }
+              }
+            },
+            onEnd: () => {
+              dragRef.current = { kind: 'none', idx: -1 };
+            },
+            onCancel: () => {
+              dragRef.current = { kind: 'none', idx: -1 };
+            },
+          })}
           className={`w-full h-full block ${
             spaceDown || toolMode === 'pan' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

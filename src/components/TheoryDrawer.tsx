@@ -145,7 +145,7 @@ export const TheoryDrawer: React.FC<TheoryDrawerProps> = ({
 
   return (
     <aside
-      className={`fixed inset-y-0 right-0 z-40 w-full sm:w-[460px] lg:static lg:z-auto ${widthClass} shrink-0 bg-[#0D1320] border-l border-[#1F2937] flex flex-col h-full shadow-2xl transition-all duration-200`}
+      className={`fixed inset-0 md:inset-y-0 md:left-auto md:right-0 z-50 md:z-40 w-full md:w-[440px] lg:static lg:z-auto ${widthClass} shrink-0 bg-[#0D1320] border-l border-[#1F2937] flex flex-col h-full shadow-2xl transition-all duration-200`}
     >
       {/* Drawer Header */}
       <div className="shrink-0 px-4 py-3 bg-[#111827] border-b border-[#1F2937] space-y-2.5">

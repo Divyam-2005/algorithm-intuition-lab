@@ -525,6 +525,12 @@ export const AttentionLab: React.FC<AttentionLabProps> = ({
           onMouseDown={(e) =>
             handleCanvasInteract(e.clientX, e.clientY, e.currentTarget.getBoundingClientRect())
           }
+          onTouchStart={(e) => {
+            if (e.touches.length === 1) {
+              const t = e.touches[0]!;
+              handleCanvasInteract(t.clientX, t.clientY, e.currentTarget.getBoundingClientRect());
+            }
+          }}
           className="w-full h-full block cursor-pointer"
         />
 

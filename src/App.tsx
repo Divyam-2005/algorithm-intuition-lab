@@ -12,6 +12,7 @@ import {
   Compass,
   Cpu,
   Dice5,
+  Download,
   Eye,
   Flame,
   Gauge,
@@ -29,11 +30,13 @@ import {
   Share2,
   Sigma,
   SkipForward,
+  Sliders,
   Sparkles,
   Sun,
   TrendingUp,
   Upload,
   Wand2,
+  X,
 } from 'lucide-react';
 import { CanvasExportMenu, exportActiveCanvasPng } from './components/CanvasExportMenu';
 import { CommandPalette, type CommandLabItem } from './components/CommandPalette';
@@ -326,6 +329,11 @@ const LabLoadingFallback: React.FC = () => (
   </div>
 );
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 const DATA_IMPORT_TABS = new Set<TabId>([
   'classification',
   'clustering',
@@ -352,12 +360,53 @@ export const App: React.FC = () => {
   const [handbookOpen, setHandbookOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<TheoryDrawerMode>('lesson');
   const [pinnedTracker, setPinnedTracker] = useState(false);
+  const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installDismissed, setInstallDismissed] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
   const dragDepthRef = useRef(0);
 
   useEffect(() => {
     setLabState((prev) => (prev.theme === theme ? prev : { ...prev, theme }));
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute(
+      'data-mobile-controls',
+      mobileControlsOpen ? 'open' : 'closed'
+    );
+  }, [mobileControlsOpen]);
+
+  useEffect(() => {
+    if (labState.theory) setMobileControlsOpen(false);
+  }, [labState.theory]);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => setInstallPrompt(null);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleInstallPwa = async () => {
+    if (!installPrompt) return;
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setInstallPrompt(null);
+      }
+    } catch {
+      // Ignore user/browser prompt cancellations
+    }
+  };
 
   useEffect(() => {
     const hasFiles = (e: DragEvent) =>
@@ -701,7 +750,88 @@ export const App: React.FC = () => {
       <div className="flex flex-col h-screen w-screen bg-[#090D16] text-slate-100 overflow-hidden">
         {/* Top Studio Control Header */}
         {!zenMode && (
-        <header className="shrink-0 bg-[#111827] border-b border-[#1F2937] px-3 py-2 flex flex-col gap-2 z-30">
+        <header className="shrink-0 bg-[#111827] border-b border-[#1F2937] px-3 py-2 z-30">
+          {/* Compact Single-Row Mobile Header (< 768px) */}
+          <div className="flex md:hidden items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="flex items-center gap-2 min-w-0 text-left"
+              title="Open Labs Drawer & Search"
+            >
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500/30 to-emerald-500/30 border border-cyan-400/40 flex items-center justify-center shrink-0">
+                <Activity className="w-4 h-4 text-cyan-300" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-white leading-tight truncate">
+                  AlgoLab
+                </div>
+                <div className="text-[10px] text-cyan-300 truncate">
+                  {activeTabMeta.shortLabel}
+                </div>
+              </div>
+            </button>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#090D16] border border-[#263246] text-xs font-medium text-slate-200"
+                title="Search & Switch Labs"
+              >
+                <Search className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Labs</span>
+              </button>
+
+              {installPrompt && !installDismissed && (
+                <button
+                  type="button"
+                  onClick={handleInstallPwa}
+                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-xs font-medium text-emerald-200"
+                  title="Install Offline App"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() =>
+                  setLabState((prev) => ({ ...prev, theory: !prev.theory }))
+                }
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium ${
+                  labState.theory
+                    ? 'bg-amber-500/20 text-amber-200 border-amber-500/50'
+                    : 'bg-[#090D16] text-slate-200 border-[#263246]'
+                }`}
+                title="Theory & Math"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+                <span>Theory</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium ${
+                  copiedLink
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                    : 'bg-cyan-500/15 text-cyan-200 border-cyan-500/40'
+                }`}
+                title="Share Link"
+              >
+                {copiedLink ? (
+                  <Check className="w-3.5 h-3.5" />
+                ) : (
+                  <Share2 className="w-3.5 h-3.5" />
+                )}
+                <span>{copiedLink ? 'Copied' : 'Share'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Desktop Studio Header (>= 768px) */}
+          <div className="hidden md:flex flex-col gap-2">
           {/* Row 1: Brand + Search + Playback + FPS Target + Telemetry + Share */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -905,6 +1035,31 @@ export const App: React.FC = () => {
               {/* Canvas Export Dropdown (PNG Snapshot + 5s/10s WebM Clip) */}
               <CanvasExportMenu labTitle={activeTabMeta.title} />
 
+              {/* Install Offline App Button (when beforeinstallprompt is available) */}
+              {installPrompt && !installDismissed && (
+                <div className="inline-flex items-center rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={handleInstallPwa}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 hover:bg-emerald-500/20 font-medium transition-colors"
+                    title="Install Algorithm Intuition Lab as an offline desktop/mobile app"
+                  >
+                    <Download className="w-3.5 h-3.5 text-emerald-300" />
+                    <span className="hidden lg:inline">Install Offline App</span>
+                    <span className="lg:hidden">Install</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setInstallDismissed(true)}
+                    className="px-1.5 py-1.5 hover:bg-emerald-500/25 text-emerald-300/80 hover:text-emerald-100 border-l border-emerald-500/30"
+                    title="Dismiss install prompt"
+                    aria-label="Dismiss install prompt"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+
               {/* Shareable Link Button */}
               <button
                 type="button"
@@ -994,6 +1149,7 @@ export const App: React.FC = () => {
               <span>{activeTabMeta.shortLabel}</span>
             </div>
           </nav>
+          </div>
         </header>
         )}
 
@@ -1472,6 +1628,53 @@ export const App: React.FC = () => {
             }}
             onUnpin={() => setPinnedTracker(false)}
           />
+
+          {/* Mobile Collapsible Bottom Sheet Backdrop & Pill (< 768px) */}
+          {!zenMode && mobileControlsOpen && (
+            <div
+              className="md:hidden fixed inset-0 z-[44] bg-black/50 backdrop-blur-[1px]"
+              onClick={() => setMobileControlsOpen(false)}
+            />
+          )}
+          {!zenMode && !labState.theory && (
+            <div className="md:hidden fixed bottom-3 left-3 z-[47] flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setMobileControlsOpen((o) => !o)}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full border text-xs font-semibold shadow-xl backdrop-blur-md transition-colors ${
+                  mobileControlsOpen
+                    ? 'bg-cyan-500 text-slate-950 border-cyan-300'
+                    : 'bg-[#111827]/95 text-slate-100 border-[#263246]'
+                }`}
+              >
+                {mobileControlsOpen ? (
+                  <>
+                    <X className="w-3.5 h-3.5" />
+                    <span>Close Controls</span>
+                  </>
+                ) : (
+                  <>
+                    <Sliders className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>Controls</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsPlaying((p) => !p)}
+                className="inline-flex items-center justify-center p-2 rounded-full bg-[#111827]/95 border border-[#263246] text-slate-100 shadow-xl backdrop-blur-md"
+                title={isPlaying ? 'Pause simulation' : 'Play simulation'}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+              >
+                {isPlaying ? (
+                  <Pause className="w-3.5 h-3.5 text-cyan-400" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 text-emerald-400" />
+                )}
+              </button>
+            </div>
+          )}
           </main>
 
           <TheoryDrawer

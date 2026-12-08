@@ -268,7 +268,7 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
 
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   const [brushMode, setBrushMode] = useState<'0' | '1' | 'pan'>('0');
@@ -1363,6 +1363,24 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
+          {...bindTouchGestures(size, {
+            onStart: (sx, sy) => {
+              if (brushMode === 'pan') return false;
+              dragModeRef.current = 'paint';
+              lastPaintPosRef.current = { x: -999, y: -999 };
+              paintPointAt(sx, sy);
+              return true;
+            },
+            onMove: (sx, sy) => {
+              if (dragModeRef.current === 'paint') paintPointAt(sx, sy);
+            },
+            onEnd: () => {
+              dragModeRef.current = 'none';
+            },
+            onCancel: () => {
+              dragModeRef.current = 'none';
+            },
+          })}
           className={`w-full h-full block ${
             spaceDown || brushMode === 'pan' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

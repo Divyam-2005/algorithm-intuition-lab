@@ -84,7 +84,7 @@ export const ComplexConformalLab: React.FC<ComplexConformalLabProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   const [showGridWarp, setShowGridWarp] = useState(true);
@@ -507,6 +507,35 @@ export const ComplexConformalLab: React.FC<ComplexConformalLabProps> = ({
           onMouseLeave={() => {
             dragRef.current = 'none';
           }}
+          {...bindTouchGestures(
+            { width: Math.max(1, Math.floor(size.width * 0.5)), height: size.height },
+            {
+              onStart: (sx, sy, hitRadius) => {
+                const halfW = Math.floor(size.width * 0.5);
+                if (sx <= halfW) {
+                  const zSp = worldToScreen(zx, zy, viewportRef.current, halfW, size.height);
+                  if (Math.hypot(sx - zSp.sx, sy - zSp.sy) < hitRadius) {
+                    dragRef.current = 'zvec';
+                    return true;
+                  }
+                }
+                return false;
+              },
+              onMove: (sx, sy) => {
+                if (dragRef.current === 'zvec') {
+                  const halfW = Math.floor(size.width * 0.5);
+                  const { wx, wy } = screenToWorld(sx, sy, viewportRef.current, halfW, size.height);
+                  onZChange(Number(clamp(wx, -3, 3).toFixed(2)), Number(clamp(wy, -3, 3).toFixed(2)));
+                }
+              },
+              onEnd: () => {
+                dragRef.current = 'none';
+              },
+              onCancel: () => {
+                dragRef.current = 'none';
+              },
+            }
+          )}
           className={`w-full h-full block ${
             spaceDown ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

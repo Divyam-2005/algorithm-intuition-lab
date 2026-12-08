@@ -331,7 +331,7 @@ export const TreesEnsemblesLab: React.FC<TreesEnsemblesLabProps> = ({
 
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   const [criterion, setCriterion] = useState<'gini' | 'entropy'>('gini');
@@ -900,6 +900,24 @@ export const TreesEnsemblesLab: React.FC<TreesEnsemblesLabProps> = ({
           onMouseLeave={() => {
             dragRef.current = 'none';
           }}
+          {...bindTouchGestures(size, {
+            onStart: (sx, sy) => {
+              if (brushMode === 'pan') return false;
+              dragRef.current = 'paint';
+              lastPaintRef.current = { x: -999, y: -999 };
+              paintAt(sx, sy);
+              return true;
+            },
+            onMove: (sx, sy) => {
+              if (dragRef.current === 'paint') paintAt(sx, sy);
+            },
+            onEnd: () => {
+              dragRef.current = 'none';
+            },
+            onCancel: () => {
+              dragRef.current = 'none';
+            },
+          })}
           className={`w-full h-full block ${
             spaceDown || brushMode === 'pan' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

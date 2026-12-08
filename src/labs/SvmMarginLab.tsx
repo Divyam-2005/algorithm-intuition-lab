@@ -269,7 +269,7 @@ export const SvmMarginLab: React.FC<SvmMarginLabProps> = ({
 
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   const [toolMode, setToolMode] = useState<'drag' | 'add0' | 'add1' | 'pan'>('drag');
@@ -882,6 +882,52 @@ export const SvmMarginLab: React.FC<SvmMarginLabProps> = ({
           onMouseLeave={() => {
             dragRef.current = { kind: 'none', idx: -1 };
           }}
+          {...bindTouchGestures(size, {
+            onStart: (sx, sy, hitRadius) => {
+              if (toolMode === 'pan') return false;
+              const vp = viewportRef.current;
+              const pts = pointsRef.current;
+              let best = -1;
+              let bestD = hitRadius;
+              for (let i = 0; i < pts.length; i++) {
+                const sp = worldToScreen(pts[i]!.x, pts[i]!.y, vp, size.width, size.height);
+                const d = Math.hypot(sx - sp.sx, sy - sp.sy);
+                if (d < bestD) {
+                  bestD = d;
+                  best = i;
+                }
+              }
+              if (best !== -1) {
+                dragRef.current = { kind: 'point', idx: best };
+                return true;
+              }
+              if (toolMode === 'add0' || toolMode === 'add1') {
+                const { wx, wy } = screenToWorld(sx, sy, vp, size.width, size.height);
+                pts.push({ x: wx, y: wy, label: toolMode === 'add0' ? 0 : 1 });
+                dragRef.current = { kind: 'point', idx: pts.length - 1 };
+                setDataVer((v) => v + 1);
+                return true;
+              }
+              return false;
+            },
+            onMove: (sx, sy) => {
+              if (dragRef.current.kind === 'point') {
+                const pt = pointsRef.current[dragRef.current.idx];
+                if (pt) {
+                  const { wx, wy } = screenToWorld(sx, sy, viewportRef.current, size.width, size.height);
+                  pt.x = clamp(wx, -8, 8);
+                  pt.y = clamp(wy, -8, 8);
+                  setDataVer((v) => v + 1);
+                }
+              }
+            },
+            onEnd: () => {
+              dragRef.current = { kind: 'none', idx: -1 };
+            },
+            onCancel: () => {
+              dragRef.current = { kind: 'none', idx: -1 };
+            },
+          })}
           className={`w-full h-full block ${
             spaceDown || toolMode === 'pan' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           }`}

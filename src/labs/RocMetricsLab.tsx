@@ -699,6 +699,24 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
           onMouseLeave={() => {
             draggingThreshRef.current = false;
           }}
+          onTouchStart={(e) => {
+            if (e.touches.length !== 1) return;
+            const t = e.touches[0]!;
+            const r = e.currentTarget.getBoundingClientRect();
+            const sy = t.clientY - r.top;
+            if (sy <= size.height * 0.52) {
+              draggingThreshRef.current = true;
+              updateThreshFromClientX(t.clientX, r);
+            }
+          }}
+          onTouchMove={(e) => {
+            if (draggingThreshRef.current && e.touches.length === 1) {
+              updateThreshFromClientX(e.touches[0]!.clientX, e.currentTarget.getBoundingClientRect());
+            }
+          }}
+          onTouchEnd={() => {
+            draggingThreshRef.current = false;
+          }}
           className="w-full h-full block cursor-ew-resize"
         />
 

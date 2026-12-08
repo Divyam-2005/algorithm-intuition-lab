@@ -141,7 +141,7 @@ export const DiffusionLab: React.FC<DiffusionLabProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const size = useHiDPICanvas(canvasRef);
   const spaceDown = useSpacePanKey();
-  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels } =
+  const { viewportRef, version: vpVersion, resetView, zoomAt, panByPixels, bindTouchGestures } =
     useViewportPanZoom(DEFAULT_VP);
 
   const [direction, setDirection] = useState<'reverse' | 'forward'>('reverse');
@@ -505,6 +505,7 @@ export const DiffusionLab: React.FC<DiffusionLabProps> = ({
           onMouseLeave={() => {
             dragRef.current = false;
           }}
+          {...bindTouchGestures(size)}
           className={`w-full h-full block ${
             spaceDown ? 'cursor-grab active:cursor-grabbing' : 'cursor-grab'
           }`}
