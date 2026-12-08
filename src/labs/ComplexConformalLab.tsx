@@ -3,6 +3,7 @@ import { Compass, RotateCcw } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -125,10 +126,11 @@ export const ComplexConformalLab: React.FC<ComplexConformalLabProps> = ({
     const { width, height, dpr } = size;
     const halfW = Math.floor(width * 0.5);
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     const drawArrow = (
@@ -222,26 +224,26 @@ export const ComplexConformalLab: React.FC<ComplexConformalLabProps> = ({
 
     // Draggable vector z
     const zSp = worldToScreen(zx, zy, vp, halfW, height);
-    drawArrow(oZ.sx, oZ.sy, zSp.sx, zSp.sy, '#22d3ee', 2.8);
-    ctx.fillStyle = '#090D16';
-    ctx.strokeStyle = '#22d3ee';
+    drawArrow(oZ.sx, oZ.sy, zSp.sx, zSp.sy, theme.curvePrimary, 2.8);
+    ctx.fillStyle = theme.bg;
+    ctx.strokeStyle = theme.curvePrimary;
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.arc(zSp.sx, zSp.sy, 6.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.font = 'bold 11px ui-monospace, monospace';
-    ctx.fillStyle = '#67e8f9';
+    ctx.fillStyle = theme.curvePrimary;
     ctx.fillText(`z = ${zx.toFixed(2)} ${zy >= 0 ? '+' : '-'} ${Math.abs(zy).toFixed(2)}i`, zSp.sx + 10, zSp.sy - 8);
 
     // Label badge
-    ctx.fillStyle = 'rgba(17, 24, 39, 0.88)';
-    ctx.strokeStyle = '#1F2937';
+    ctx.fillStyle = theme.panelOverlay;
+    ctx.strokeStyle = theme.panelBorder;
     ctx.beginPath();
     ctx.roundRect(12, 12, 118, 26, 7);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#22d3ee';
+    ctx.fillStyle = theme.curvePrimary;
     ctx.fillText('z-plane (Input)', 22, 29);
     ctx.restore();
 
@@ -321,9 +323,9 @@ export const ComplexConformalLab: React.FC<ComplexConformalLabProps> = ({
     const oW = worldToScreen(0, 0, vp, rightW, height);
     if (Number.isFinite(zPolar.u) && Number.isFinite(zPolar.v)) {
       const wSp = worldToScreen(zPolar.u, zPolar.v, vp, rightW, height);
-      drawArrow(oW.sx, oW.sy, wSp.sx, wSp.sy, '#fbbf24', 2.8);
+      drawArrow(oW.sx, oW.sy, wSp.sx, wSp.sy, theme.curveTertiary, 2.8);
       ctx.font = 'bold 11px ui-monospace, monospace';
-      ctx.fillStyle = '#fcd34d';
+      ctx.fillStyle = theme.curveTertiary;
       ctx.fillText(
         `w = ${formatNum(zPolar.u, 2)} ${zPolar.v >= 0 ? '+' : '-'} ${formatNum(Math.abs(zPolar.v), 2)}i`,
         clamp(wSp.sx + 10, 12, rightW - 150),
@@ -331,19 +333,19 @@ export const ComplexConformalLab: React.FC<ComplexConformalLabProps> = ({
       );
     }
 
-    ctx.fillStyle = 'rgba(17, 24, 39, 0.88)';
-    ctx.strokeStyle = '#1F2937';
+    ctx.fillStyle = theme.panelOverlay;
+    ctx.strokeStyle = theme.panelBorder;
     ctx.beginPath();
     ctx.roundRect(12, 12, 145, 26, 7);
     ctx.fill();
     ctx.stroke();
     ctx.font = 'bold 11px ui-monospace, monospace';
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = theme.curveTertiary;
     ctx.fillText('w = f(z) (Output)', 22, 29);
     ctx.restore();
 
     // Divider line
-    ctx.strokeStyle = '#334155';
+    ctx.strokeStyle = theme.panelBorder;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(halfW, 0);

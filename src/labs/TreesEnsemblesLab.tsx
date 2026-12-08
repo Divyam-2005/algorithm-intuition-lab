@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -485,13 +486,14 @@ export const TreesEnsemblesLab: React.FC<TreesEnsemblesLabProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
-    const offKey = `${mode}|${maxDepth}|${treeCount}|${criterion}|${dataVer}|${vp.centerX.toFixed(
+    const offKey = `${theme.mode}|${mode}|${maxDepth}|${treeCount}|${criterion}|${dataVer}|${vp.centerX.toFixed(
       4
     )}|${vp.centerY.toFixed(4)}|${vp.scale.toFixed(2)}|${width}x${height}`;
 
@@ -536,7 +538,10 @@ export const TreesEnsemblesLab: React.FC<TreesEnsemblesLabProps> = ({
     if (mode === 'single') {
       for (const sp of ensemble.splits) {
         ctx.save();
-        ctx.strokeStyle = `rgba(248, 250, 252, ${Math.max(0.25, 0.85 - sp.depth * 0.1)})`;
+        const op = Math.max(0.25, 0.85 - sp.depth * 0.1);
+        ctx.strokeStyle = theme.isLight
+          ? `rgba(15, 23, 42, ${op})`
+          : `rgba(248, 250, 252, ${op})`;
         ctx.lineWidth = Math.max(1, 2.2 - sp.depth * 0.25);
         if (sp.depth > 0) ctx.setLineDash([4, 3]);
         ctx.beginPath();
@@ -562,8 +567,8 @@ export const TreesEnsemblesLab: React.FC<TreesEnsemblesLabProps> = ({
       const p = pts[i]!;
       const sp = worldToScreen(p.x, p.y, vp, width, height);
       ctx.save();
-      ctx.fillStyle = p.label === 0 ? '#22d3ee' : '#fb7185';
-      ctx.strokeStyle = '#090D16';
+      ctx.fillStyle = p.label === 0 ? theme.curvePrimary : theme.curveAccent;
+      ctx.strokeStyle = theme.pointStroke;
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.arc(sp.sx, sp.sy, 4.8, 0, Math.PI * 2);

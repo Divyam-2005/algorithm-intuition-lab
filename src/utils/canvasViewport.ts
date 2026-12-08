@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getCanvasTheme } from './canvasTheme';
 
 export interface Viewport2D {
   centerX: number;
@@ -67,9 +68,11 @@ export function drawScientificGrid(
 ): void {
   const showAxes = options?.showAxes ?? true;
   const showLabels = options?.showLabels ?? true;
+  const palette = getCanvasTheme();
 
   if (options?.bgColor) {
-    ctx.fillStyle = options.bgColor;
+    ctx.fillStyle =
+      options.bgColor.toLowerCase() === '#090d16' ? palette.bg : options.bgColor;
     ctx.fillRect(0, 0, width, height);
   }
 
@@ -83,7 +86,7 @@ export function drawScientificGrid(
 
   // Minor grid lines
   ctx.lineWidth = 1;
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
+  ctx.strokeStyle = palette.gridMinor;
   ctx.beginPath();
   const startMinorX = Math.floor(minWx / minorStep) * minorStep;
   for (let x = startMinorX; x <= maxWx; x += minorStep) {
@@ -100,7 +103,7 @@ export function drawScientificGrid(
   ctx.stroke();
 
   // Major grid lines
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.13)';
+  ctx.strokeStyle = palette.gridMajor;
   ctx.beginPath();
   const startMajorX = Math.floor(minWx / majorStep) * majorStep;
   for (let x = startMajorX; x <= maxWx; x += majorStep) {
@@ -109,7 +112,7 @@ export function drawScientificGrid(
     ctx.lineTo(sx, height);
   }
   const startMajorY = Math.floor(minWy / majorStep) * majorStep;
-  for (let y = startMajorY; y <= maxWy; y += majorStep) {
+  for (let y = startMajorY; y <= maxWy; y += minorStep * 5) {
     const sy = Math.round(height * 0.5 - (y - vp.centerY) * vp.scale) + 0.5;
     ctx.moveTo(0, sy);
     ctx.lineTo(width, sy);
@@ -120,7 +123,7 @@ export function drawScientificGrid(
 
   if (showAxes) {
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+    ctx.strokeStyle = palette.axis;
     ctx.beginPath();
     if (origin.sy >= -2 && origin.sy <= height + 2) {
       ctx.moveTo(0, origin.sy);
@@ -135,7 +138,7 @@ export function drawScientificGrid(
 
   if (showLabels) {
     ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.72)';
+    ctx.fillStyle = palette.axisLabel;
 
     // X labels
     const labelY = Math.min(Math.max(origin.sy + 14, 14), height - 6);
@@ -261,6 +264,12 @@ export function useViewportPanZoom(
     viewportRef.current = { ...defaultViewport };
     setVersion((v) => v + 1);
   }, [defaultViewport]);
+
+  useEffect(() => {
+    const onGlobalReset = () => resetView();
+    window.addEventListener('ail:reset-view', onGlobalReset);
+    return () => window.removeEventListener('ail:reset-view', onGlobalReset);
+  }, [resetView]);
 
   const setViewport = useCallback((next: Viewport2D) => {
     viewportRef.current = next;

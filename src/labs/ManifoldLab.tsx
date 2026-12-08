@@ -3,6 +3,7 @@ import { RefreshCw, RotateCcw, Sparkles } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import { useHiDPICanvas, useSpacePanKey, useViewportPanZoom, type Viewport2D } from '../utils/canvasViewport';
 import { clamp, clampMagnitude } from '../utils/safeMath';
 import type { ManifoldDatasetId } from '../utils/urlState';
@@ -458,10 +459,11 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
     const pts = highDimRef.current;
     const N = pts.length;
     const colW = Math.floor(width / 3);
+    const theme = getCanvasTheme();
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     const drawScatterPanel = (
@@ -507,7 +509,7 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
         const sx = ox + pw * 0.5 + (pt.x - cx - vp.centerX) * baseScale * vp.scale;
         const sy = height * 0.5 - (pt.y - cy - vp.centerY) * baseScale * vp.scale;
         ctx.fillStyle = pts[i]!.color;
-        ctx.strokeStyle = '#090D16';
+        ctx.strokeStyle = theme.pointStroke;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.arc(sx, sy, 4.3, 0, Math.PI * 2);
@@ -515,8 +517,8 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
         ctx.stroke();
       }
 
-      ctx.fillStyle = 'rgba(17, 24, 39, 0.88)';
-      ctx.strokeStyle = '#1F2937';
+      ctx.fillStyle = theme.panelOverlay;
+      ctx.strokeStyle = theme.panelBorder;
       ctx.beginPath();
       ctx.roundRect(ox + 10, 12, pw - 20, 28, 7);
       ctx.fill();
@@ -537,12 +539,12 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
       umapCoords.push({ x: umapYRef.current[i * 2] ?? 0, y: umapYRef.current[i * 2 + 1] ?? 0 });
     }
 
-    drawScatterPanel(0, colW, 'PCA (Linear)', '#94a3b8', pcaPtsRef.current);
-    drawScatterPanel(colW, colW, `t-SNE (Perp=${perplexity})`, '#22d3ee', tsneCoords);
-    drawScatterPanel(colW * 2, width - colW * 2, `UMAP (k=${nNeighbors})`, '#34d399', umapCoords);
+    drawScatterPanel(0, colW, 'PCA (Linear)', theme.textMuted, pcaPtsRef.current);
+    drawScatterPanel(colW, colW, `t-SNE (Perp=${perplexity})`, theme.curvePrimary, tsneCoords);
+    drawScatterPanel(colW * 2, width - colW * 2, `UMAP (k=${nNeighbors})`, theme.curveSecondary, umapCoords);
 
     // Column dividers
-    ctx.strokeStyle = '#1F2937';
+    ctx.strokeStyle = theme.panelBorder;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(colW, 0);

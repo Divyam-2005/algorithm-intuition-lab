@@ -12,6 +12,7 @@ import {
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   screenToWorld,
   useHiDPICanvas,
@@ -349,11 +350,12 @@ export const RlGridworldLab: React.FC<RlGridworldLabProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
     const Q = qTableRef.current;
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     const cellPx = vp.scale;
@@ -426,7 +428,7 @@ export const RlGridworldLab: React.FC<RlGridworldLabProps> = ({
             const len = cellPx * 0.24;
             const ex = cx + Math.cos(ang) * len;
             const ey = cy + Math.sin(ang) * len;
-            ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+            ctx.strokeStyle = theme.isLight ? 'rgba(15, 23, 42, 0.85)' : 'rgba(248, 250, 252, 0.85)';
             ctx.lineWidth = 1.8;
             ctx.beginPath();
             ctx.moveTo(cx - Math.cos(ang) * len * 0.6, cy - Math.sin(ang) * len * 0.6);

@@ -6,6 +6,7 @@ import {
   BookOpen,
   Bot,
   Box,
+  Camera,
   Check,
   ChevronDown,
   Compass,
@@ -17,6 +18,8 @@ import {
   GitBranch,
   Layers,
   Maximize2,
+  Minimize2,
+  Moon,
   Network,
   Pause,
   Play,
@@ -27,14 +30,17 @@ import {
   Sigma,
   SkipForward,
   Sparkles,
+  Sun,
   TrendingUp,
   Wand2,
 } from 'lucide-react';
+import { CanvasExportMenu, exportActiveCanvasPng } from './components/CanvasExportMenu';
 import { CommandPalette, type CommandLabItem } from './components/CommandPalette';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PinnedChallengePill } from './components/PinnedChallengePill';
 import { StudyHandbookModal } from './components/StudyHandbookModal';
 import { TheoryDrawer, type TheoryDrawerMode } from './components/TheoryDrawer';
+import { useTheme } from './context/ThemeContext';
 import { markLabVisited } from './challenges/challengeBus';
 import { TAB_ID_TO_LAB_NUM } from './challenges/types';
 import type { FpsTarget, TelemetrySnapshot } from './engine/simulationLoop';
@@ -323,12 +329,18 @@ export const App: React.FC = () => {
   const [stepSignal, setStepSignal] = useState(0);
   const [resetSignal, setResetSignal] = useState(0);
   const [copiedLink, setCopiedLink] = useState(false);
+  const { theme, isLight, toggleTheme, zenMode, setZenMode, toggleZenMode } = useTheme();
+  const [zenPngSaved, setZenPngSaved] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [handbookOpen, setHandbookOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<TheoryDrawerMode>('lesson');
   const [pinnedTracker, setPinnedTracker] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    setLabState((prev) => (prev.theme === theme ? prev : { ...prev, theme }));
+  }, [theme]);
 
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot>({
     fps: 144,
@@ -372,8 +384,30 @@ export const App: React.FC = () => {
         e.preventDefault();
         setPaletteOpen((p) => !p);
         setOpenMenu(null);
-      } else if (e.key === 'Escape') {
+        return;
+      }
+      if (e.key === 'Escape') {
         setOpenMenu(null);
+        if (!paletteOpen && !handbookOpen && zenMode) {
+          setZenMode(false);
+        }
+        return;
+      }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'f') {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName;
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        if (!paletteOpen && !handbookOpen) {
+          e.preventDefault();
+          toggleZenMode();
+        }
       }
     };
     window.addEventListener('mousedown', onPointerDown);
@@ -382,7 +416,7 @@ export const App: React.FC = () => {
       window.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, []);
+  }, [paletteOpen, handbookOpen, zenMode, toggleZenMode, setZenMode]);
 
   const handleCopyShareLink = async () => {
     const shareUrl = encodeUrlState(labState);
@@ -589,6 +623,7 @@ export const App: React.FC = () => {
     <ErrorBoundary scopeName="Algorithm Intuition Lab" onReset={handleResetActiveLab}>
       <div className="flex flex-col h-screen w-screen bg-[#090D16] text-slate-100 overflow-hidden">
         {/* Top Studio Control Header */}
+        {!zenMode && (
         <header className="shrink-0 bg-[#111827] border-b border-[#1F2937] px-3 py-2 flex flex-col gap-2 z-30">
           {/* Row 1: Brand + Search + Playback + FPS Target + Telemetry + Share */}
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -661,6 +696,15 @@ export const App: React.FC = () => {
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span className="hidden xl:inline">Reset</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleZenMode}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs text-slate-300 hover:bg-[#151E2E] transition-colors"
+                  title="Expand to Zen Presentation Mode (F)"
+                >
+                  <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="hidden xl:inline">Zen</span>
                 </button>
               </div>
 
@@ -761,6 +805,29 @@ export const App: React.FC = () => {
                 <span className="hidden sm:inline">Theory &amp; Math</span>
               </button>
 
+              {/* Theme Toggle Button */}
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#090D16] hover:bg-[#151E2E] text-slate-200 border border-[#263246] text-xs font-medium transition-colors"
+                title={
+                  isLight
+                    ? 'Switch to Dark Studio Theme'
+                    : 'Switch to Light Paper Theme (Projector & Print)'
+                }
+                aria-label="Toggle Dark Studio / Light Paper theme"
+              >
+                {isLight ? (
+                  <Moon className="w-3.5 h-3.5 text-cyan-400" />
+                ) : (
+                  <Sun className="w-3.5 h-3.5 text-amber-400" />
+                )}
+                <span className="hidden xl:inline">{isLight ? 'Dark' : 'Paper'}</span>
+              </button>
+
+              {/* Canvas Export Dropdown (PNG Snapshot + 5s/10s WebM Clip) */}
+              <CanvasExportMenu labTitle={activeTabMeta.title} />
+
               {/* Shareable Link Button */}
               <button
                 type="button"
@@ -851,10 +918,22 @@ export const App: React.FC = () => {
             </div>
           </nav>
         </header>
+        )}
 
         {/* Active Lab Viewport + Dockable Theory Drawer */}
         <div className="flex-1 min-h-0 flex overflow-hidden">
           <main className="relative flex-1 min-w-0 min-h-0 overflow-hidden">
+          {!zenMode && (
+            <button
+              type="button"
+              onClick={toggleZenMode}
+              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#111827]/90 hover:bg-[#1E293B] border border-[#263246] text-xs text-slate-200 backdrop-blur-sm shadow-lg absolute top-3 right-[120px] z-20 transition-colors"
+              title="Expand Canvas to Zen Mode (F)"
+            >
+              <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Zen</span>
+            </button>
+          )}
           <ErrorBoundary
             key={labState.tab}
             scopeName={activeTabMeta.title}
@@ -1309,7 +1388,7 @@ export const App: React.FC = () => {
           </ErrorBoundary>
           <PinnedChallengePill
             activeTab={labState.tab}
-            visible={pinnedTracker && !labState.theory}
+            visible={pinnedTracker && !labState.theory && !zenMode}
             onOpenVerify={() => {
               setDrawerMode('verify');
               setLabState((prev) => ({ ...prev, theory: true }));
@@ -1319,7 +1398,7 @@ export const App: React.FC = () => {
           </main>
 
           <TheoryDrawer
-            open={labState.theory}
+            open={labState.theory && !zenMode}
             activeTab={labState.tab}
             drawerMode={drawerMode}
             onDrawerModeChange={setDrawerMode}
@@ -1329,6 +1408,83 @@ export const App: React.FC = () => {
             onTryInCanvas={() => setIsPlaying(true)}
           />
         </div>
+
+        {/* Zen / Presentation Mode Floating Control Bar */}
+        {zenMode && (
+          <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-wrap items-center justify-center gap-1.5 px-3 py-1.5 rounded-2xl bg-[#111827]/90 border border-[#263246] backdrop-blur-md shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setIsPlaying((p) => !p)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+                isPlaying
+                  ? 'bg-cyan-500/20 text-cyan-300'
+                  : 'bg-emerald-500/20 text-emerald-300'
+              }`}
+              title={isPlaying ? 'Pause simulation' : 'Play simulation'}
+            >
+              {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+              <span>{isPlaying ? 'Pause' : 'Play'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStepSignal((s) => s + 1)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-200 hover:bg-[#192338] transition-colors"
+              title="Single Step"
+            >
+              <SkipForward className="w-3.5 h-3.5" />
+              <span>Step</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('ail:reset-view'))}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-200 hover:bg-[#192338] transition-colors"
+              title="Reset Canvas Viewport"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Reset View</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (exportActiveCanvasPng(activeTabMeta.title)) {
+                  setZenPngSaved(true);
+                  window.setTimeout(() => setZenPngSaved(false), 1600);
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+                zenPngSaved
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : 'text-slate-200 hover:bg-[#192338]'
+              }`}
+              title="Export High-Res PNG Snapshot"
+            >
+              {zenPngSaved ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <Camera className="w-3.5 h-3.5 text-cyan-400" />
+              )}
+              <span>{zenPngSaved ? 'Saved' : 'Export PNG'}</span>
+            </button>
+
+            <div className="w-px h-5 bg-[#263246] mx-0.5" />
+
+            <button
+              type="button"
+              onClick={() => setZenMode(false)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/35 text-xs font-medium transition-colors"
+              title="Exit Zen Mode (F or Esc)"
+            >
+              <Minimize2 className="w-3.5 h-3.5" />
+              <span>Exit Zen</span>
+              <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-[#090D16] border border-[#263246] text-[10px] font-mono text-slate-400">
+                F / Esc
+              </kbd>
+            </button>
+          </div>
+        )}
 
         <CommandPalette
           open={paletteOpen}

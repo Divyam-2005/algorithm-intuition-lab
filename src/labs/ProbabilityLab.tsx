@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -349,10 +350,11 @@ export const ProbabilityLab: React.FC<ProbabilityLabProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     drawScientificGrid(ctx, width, height, vp);
@@ -513,9 +515,9 @@ export const ProbabilityLab: React.FC<ProbabilityLabProps> = ({
         ctx.restore();
       };
 
-      drawNormal(priorMean, priorStd, '#22d3ee', 2.0, true, 0);
-      drawNormal(dataMean, bayesParams.likStd, '#fbbf24', 2.0, true, 0);
-      drawNormal(bayesParams.postMean, bayesParams.postStd, '#34d399', 2.8, false, 0.22);
+      drawNormal(priorMean, priorStd, theme.curvePrimary, 2.0, true, 0);
+      drawNormal(dataMean, bayesParams.likStd, theme.curveTertiary, 2.0, true, 0);
+      drawNormal(bayesParams.postMean, bayesParams.postStd, theme.curveSecondary, 2.8, false, 0.22);
     }
 
     // ---------------------------------------------------------
@@ -545,10 +547,10 @@ export const ProbabilityLab: React.FC<ProbabilityLabProps> = ({
       const popStats = getPopStats(cltPop);
       const cltStd = popStats.std / Math.sqrt(Math.max(1, cltSampleSize));
       ctx.save();
-      ctx.strokeStyle = '#fbbf24';
+      ctx.strokeStyle = theme.curveTertiary;
       ctx.lineWidth = 2.4;
-      ctx.shadowColor = '#fbbf24';
-      ctx.shadowBlur = 7;
+      ctx.shadowColor = theme.curveTertiary;
+      ctx.shadowBlur = theme.isLight ? 0 : 7;
       ctx.beginPath();
       for (let sx = 0; sx <= width; sx += 2) {
         const { wx } = screenToWorld(sx, 0, vp, width, height);

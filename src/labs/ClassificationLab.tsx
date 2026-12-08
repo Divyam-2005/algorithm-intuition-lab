@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -671,10 +672,11 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     const modelVer =
@@ -683,7 +685,7 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
         : model === 'kernel'
         ? `k${kernelRef.current.version}`
         : `knn${knnK}${knnMetric}`;
-    const offKey = `${model}|${modelVer}|${dataVersion}|${vp.centerX.toFixed(4)}|${vp.centerY.toFixed(4)}|${vp.scale.toFixed(2)}|${width}x${height}`;
+    const offKey = `${theme.mode}|${model}|${modelVer}|${dataVersion}|${vp.centerX.toFixed(4)}|${vp.centerY.toFixed(4)}|${vp.scale.toFixed(2)}|${width}x${height}`;
 
     if (!offscreenRef.current) offscreenRef.current = document.createElement('canvas');
     const off = offscreenRef.current;
@@ -730,7 +732,7 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
         }
 
         // Crisp P = 0.5 decision contour via Marching Squares
-        octx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+        octx.strokeStyle = theme.boundaryStroke;
         octx.lineWidth = 2;
         octx.beginPath();
         const interp = (a: number, b: number) => {
@@ -805,7 +807,7 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i]!;
       const sp = worldToScreen(p.x, p.y, vp, width, height);
-      const col = p.label === 0 ? '#22d3ee' : '#fb7185';
+      const col = p.label === 0 ? theme.curvePrimary : theme.curveAccent;
 
       // Support vector ring for kernel classifier
       if (model === 'kernel' && !p.isVal && Math.abs(km.alphas[i] ?? 0) > 0.2) {
@@ -820,7 +822,7 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
 
       ctx.save();
       if (p.isVal) {
-        ctx.fillStyle = '#090D16';
+        ctx.fillStyle = theme.bg;
         ctx.strokeStyle = col;
         ctx.lineWidth = 2.2;
         ctx.beginPath();
@@ -829,7 +831,7 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
         ctx.stroke();
       } else {
         ctx.fillStyle = col;
-        ctx.strokeStyle = '#090D16';
+        ctx.strokeStyle = theme.pointStroke;
         ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.arc(sp.sx, sp.sy, 4.8, 0, Math.PI * 2);

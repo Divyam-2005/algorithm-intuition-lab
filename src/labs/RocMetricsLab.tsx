@@ -3,6 +3,7 @@ import { BarChart2, RotateCcw } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import { useHiDPICanvas } from '../utils/canvasViewport';
 import { clamp, formatNum } from '../utils/safeMath';
 
@@ -147,9 +148,10 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
     if (!ctx) return;
 
     const { width, height, dpr } = size;
+    const theme = getCanvasTheme();
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     const topH = Math.floor(height * 0.44);
@@ -226,30 +228,30 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
       ctx.stroke();
       ctx.restore();
     };
-    drawDistCurve(mu0, 1 - posRatio, '#22d3ee');
-    drawDistCurve(mu1, posRatio, '#fb7185');
+    drawDistCurve(mu0, 1 - posRatio, theme.curvePrimary);
+    drawDistCurve(mu1, posRatio, theme.curveAccent);
 
     // Draggable Threshold Line τ
     ctx.save();
-    ctx.strokeStyle = '#fbbf24';
+    ctx.strokeStyle = theme.curveTertiary;
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(tauSx, padT);
     ctx.lineTo(tauSx, baseSy);
     ctx.stroke();
 
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = theme.curveTertiary;
     ctx.beginPath();
     ctx.arc(tauSx, padT + 6, 6, 0, Math.PI * 2);
     ctx.fill();
     ctx.font = 'bold 11px ui-monospace, monospace';
-    ctx.fillStyle = '#fcd34d';
+    ctx.fillStyle = theme.curveTertiary;
     ctx.textAlign = 'center';
     ctx.fillText(`τ = ${threshold.toFixed(2)}`, clamp(tauSx, padL + 36, padL + plotW - 36), padT - 6);
     ctx.restore();
 
     // Panel Divider
-    ctx.strokeStyle = '#1F2937';
+    ctx.strokeStyle = theme.panelBorder;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(0, topH);
@@ -281,13 +283,13 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
       const by = oy + mT;
 
       ctx.save();
-      ctx.strokeStyle = '#1F2937';
-      ctx.fillStyle = '#0D1320';
+      ctx.strokeStyle = theme.panelBorder;
+      ctx.fillStyle = theme.surfaceAlt;
       ctx.fillRect(bx, by, boxS, boxS);
       ctx.strokeRect(bx, by, boxS, boxS);
 
       // Baseline
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(bx, by + boxS - baselineFn(0) * boxS);
@@ -310,8 +312,8 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
       // Current operating point
       const cx = bx + clamp(curPt.x, 0, 1) * boxS;
       const cy = by + boxS - clamp(curPt.y, 0, 1) * boxS;
-      ctx.fillStyle = '#fbbf24';
-      ctx.strokeStyle = '#090D16';
+      ctx.fillStyle = theme.curveTertiary;
+      ctx.strokeStyle = theme.pointStroke;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
@@ -319,12 +321,12 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
       ctx.stroke();
 
       ctx.font = 'bold 11px ui-monospace, monospace';
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = theme.textPrimary;
       ctx.textAlign = 'center';
       ctx.fillText(title, bx + boxS * 0.5, by - 10);
 
       ctx.font = '10px ui-monospace, monospace';
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = theme.textMuted;
       ctx.fillText(xLabel, bx + boxS * 0.5, by + boxS + 18);
       ctx.save();
       ctx.translate(bx - 16, by + boxS * 0.5);

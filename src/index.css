@@ -10,6 +10,18 @@
     background-color: #090d16;
     color: #f1f5f9;
   }
+
+  :root[data-theme='light'],
+  :root[data-theme='light'] body,
+  :root[data-theme='light'] #root {
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+}
+
+/* Zen / Presentation Mode hides lab parameter sidebars so canvas fills 100vw x 100vh */
+:root[data-zen='true'] main aside {
+  display: none !important;
 }
 
 /* Scientific Dark Scrollbars */
@@ -29,6 +41,19 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #384966;
+}
+
+/* Light Paper Scrollbars */
+:root[data-theme='light'] ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+:root[data-theme='light'] ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+
+:root[data-theme='light'] ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
 /* Precision Range Inputs */
@@ -75,4 +100,140 @@ input[type='range']::-moz-range-thumb {
   border-radius: 9999px;
   background: #22d3ee;
   border: 2px solid #090d16;
+}
+
+:root[data-theme='light'] input[type='range']::-webkit-slider-runnable-track {
+  background: #cbd5e1;
+}
+
+:root[data-theme='light'] input[type='range']::-webkit-slider-thumb {
+  background: #0284c7;
+  border-color: #ffffff;
+  box-shadow: 0 1px 4px rgba(2, 132, 199, 0.45);
+}
+
+:root[data-theme='light'] input[type='range']::-webkit-slider-thumb:hover {
+  background: #0369a1;
+}
+
+:root[data-theme='light'] input[type='range']::-moz-range-track {
+  background: #cbd5e1;
+}
+
+:root[data-theme='light'] input[type='range']::-moz-range-thumb {
+  background: #0284c7;
+  border-color: #ffffff;
+}
+
+/* =========================================================
+   LIGHT PAPER ACADEMIC UI CHROME OVERRIDES
+   ========================================================= */
+:root[data-theme='light'] .bg-\[\#090D16\],
+:root[data-theme='light'] .bg-\[\#090d16\],
+:root[data-theme='light'] .bg-\[\#080C14\] {
+  background-color: #f8fafc !important;
+}
+
+:root[data-theme='light'] .bg-\[\#0B101B\],
+:root[data-theme='light'] .bg-\[\#0D1320\],
+:root[data-theme='light'] .bg-\[\#0F1623\] {
+  background-color: #f1f5f9 !important;
+}
+
+:root[data-theme='light'] .bg-\[\#111827\] {
+  background-color: #ffffff !important;
+}
+
+:root[data-theme='light'] .bg-\[\#111827\]\/90,
+:root[data-theme='light'] .bg-\[\#111827\]\/88,
+:root[data-theme='light'] .bg-\[\#111827\]\/80,
+:root[data-theme='light'] .bg-\[\#0B101B\]\/90 {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+}
+
+:root[data-theme='light'] .bg-\[\#151E2E\],
+:root[data-theme='light'] .bg-\[\#172033\],
+:root[data-theme='light'] .bg-\[\#182234\],
+:root[data-theme='light'] .bg-\[\#192338\],
+:root[data-theme='light'] .bg-\[\#1E293B\] {
+  background-color: #e2e8f0 !important;
+}
+
+:root[data-theme='light'] .hover\:bg-\[\#151E2E\]:hover,
+:root[data-theme='light'] .hover\:bg-\[\#162033\]:hover,
+:root[data-theme='light'] .hover\:bg-\[\#172033\]:hover,
+:root[data-theme='light'] .hover\:bg-\[\#182234\]:hover,
+:root[data-theme='light'] .hover\:bg-\[\#192338\]:hover,
+:root[data-theme='light'] .hover\:bg-\[\#1E293B\]:hover {
+  background-color: #e2e8f0 !important;
+}
+
+:root[data-theme='light'] .border-\[\#1F2937\],
+:root[data-theme='light'] .border-\[\#1E293B\],
+:root[data-theme='light'] .border-\[\#1A2435\],
+:root[data-theme='light'] .border-\[\#151C2B\] {
+  border-color: #e2e8f0 !important;
+}
+
+:root[data-theme='light'] .border-\[\#263246\],
+:root[data-theme='light'] .border-\[\#243044\],
+:root[data-theme='light'] .border-\[\#223047\],
+:root[data-theme='light'] .border-\[\#243248\] {
+  border-color: #cbd5e1 !important;
+}
+
+:root[data-theme='light'] .text-white,
+:root[data-theme='light'] .text-slate-100 {
+  color: #0f172a !important;
+}
+
+:root[data-theme='light'] .text-slate-200 {
+  color: #1e293b !important;
+}
+
+:root[data-theme='light'] .text-slate-300 {
+  color: #334155 !important;
+}
+
+:root[data-theme='light'] .text-slate-400,
+:root[data-theme='light'] .text-slate-500 {
+  color: #475569 !important;
+}
+
+:root[data-theme='light'] .text-cyan-200,
+:root[data-theme='light'] .text-cyan-300 {
+  color: #0369a1 !important;
+}
+
+:root[data-theme='light'] .text-cyan-400 {
+  color: #0284c7 !important;
+}
+
+:root[data-theme='light'] .text-emerald-200,
+:root[data-theme='light'] .text-emerald-300,
+:root[data-theme='light'] .text-emerald-400 {
+  color: #047857 !important;
+}
+
+:root[data-theme='light'] .text-amber-200,
+:root[data-theme='light'] .text-amber-300,
+:root[data-theme='light'] .text-amber-400 {
+  color: #b45309 !important;
+}
+
+:root[data-theme='light'] .text-violet-200,
+:root[data-theme='light'] .text-violet-300,
+:root[data-theme='light'] .text-violet-400 {
+  color: #6d28d9 !important;
+}
+
+:root[data-theme='light'] .text-rose-200,
+:root[data-theme='light'] .text-rose-300,
+:root[data-theme='light'] .text-rose-400 {
+  color: #be123c !important;
+}
+
+:root[data-theme='light'] select option {
+  background-color: #ffffff;
+  color: #0f172a;
 }

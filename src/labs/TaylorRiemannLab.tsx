@@ -4,6 +4,7 @@ import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { simpsonIntegral } from '../engine/mathEngine';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -200,10 +201,11 @@ export const TaylorRiemannLab: React.FC<TaylorRiemannLabProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     drawScientificGrid(ctx, width, height, vp);
@@ -325,8 +327,8 @@ export const TaylorRiemannLab: React.FC<TaylorRiemannLabProps> = ({
       ctx.restore();
     };
 
-    drawCurve((x) => evalTrueFn(fnId, x), '#34d399', 2.2, true);
-    drawCurve(evalTaylor, '#22d3ee', 2.5, false);
+    drawCurve((x) => evalTrueFn(fnId, x), theme.curveSecondary, 2.2, true);
+    drawCurve(evalTaylor, theme.curvePrimary, 2.5, false);
 
     // 4. Draggable expansion center x0 & integration bounds a, b
     const yAxisPos = clamp(originY, 18, height - 18);

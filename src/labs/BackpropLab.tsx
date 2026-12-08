@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   useHiDPICanvas,
   useSpacePanKey,
@@ -241,6 +242,7 @@ export const BackpropLab: React.FC<BackpropLabProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
     const net = netRef.current;
     const snap = flowSnap;
     const phase = pulseRef.current;
@@ -249,7 +251,7 @@ export const BackpropLab: React.FC<BackpropLabProps> = ({
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     // Compute world coordinates for every neuron
@@ -329,8 +331,8 @@ export const BackpropLab: React.FC<BackpropLabProps> = ({
         const aVal = acts[i]!;
         const rPx = clamp(vp.scale * 0.24, 13, 24);
         ctx.save();
-        ctx.fillStyle = '#111827';
-        ctx.strokeStyle = l === 0 ? '#34d399' : l === L - 1 ? '#fbbf24' : '#22d3ee';
+        ctx.fillStyle = theme.surface;
+        ctx.strokeStyle = l === 0 ? theme.curveSecondary : l === L - 1 ? theme.curveTertiary : theme.curvePrimary;
         ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.arc(sp.sx, sp.sy, rPx, 0, Math.PI * 2);
@@ -338,7 +340,7 @@ export const BackpropLab: React.FC<BackpropLabProps> = ({
         ctx.stroke();
 
         ctx.font = 'bold 10px ui-monospace, monospace';
-        ctx.fillStyle = '#f1f5f9';
+        ctx.fillStyle = theme.textPrimary;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(aVal.toFixed(2), sp.sx, sp.sy);
@@ -348,7 +350,7 @@ export const BackpropLab: React.FC<BackpropLabProps> = ({
       // Layer label below
       const bot = worldToScreen(col[col.length - 1]!.wx, col[col.length - 1]!.wy - 0.72, vp, width, height);
       ctx.font = '11px ui-monospace, monospace';
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = theme.textMuted;
       ctx.textAlign = 'center';
       const lbl = l === 0 ? 'Input' : l === L - 1 ? 'Output' : `Hidden ${l}`;
       ctx.fillText(lbl, bot.sx, bot.sy);
@@ -356,7 +358,7 @@ export const BackpropLab: React.FC<BackpropLabProps> = ({
 
     // Phase banner
     ctx.save();
-    ctx.fillStyle = 'rgba(17, 24, 39, 0.88)';
+    ctx.fillStyle = theme.panelOverlay;
     ctx.strokeStyle = isForward ? 'rgba(34, 211, 238, 0.45)' : 'rgba(251, 113, 133, 0.45)';
     ctx.beginPath();
     ctx.roundRect(14, 14, 265, 30, 8);

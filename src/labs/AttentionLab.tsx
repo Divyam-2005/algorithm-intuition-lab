@@ -3,6 +3,7 @@ import { RotateCcw, Sparkles } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import { useHiDPICanvas } from '../utils/canvasViewport';
 import { clamp } from '../utils/safeMath';
 
@@ -220,9 +221,10 @@ export const AttentionLab: React.FC<AttentionLabProps> = ({
     if (!ctx) return;
 
     const { width, height, dpr } = size;
+    const theme = getCanvasTheme();
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     const n = tokens.length;
@@ -256,10 +258,12 @@ export const AttentionLab: React.FC<AttentionLabProps> = ({
 
       ctx.save();
       const pulse = 0.85 + 0.15 * Math.sin(pulseRef.current);
-      ctx.strokeStyle = `rgba(34, 211, 238, ${clamp(w * 1.4 * pulse, 0.1, 0.98).toFixed(2)})`;
+      ctx.strokeStyle = theme.isLight
+        ? `rgba(2, 132, 199, ${clamp(w * 1.4 * pulse, 0.15, 0.98).toFixed(2)})`
+        : `rgba(34, 211, 238, ${clamp(w * 1.4 * pulse, 0.1, 0.98).toFixed(2)})`;
       ctx.lineWidth = clamp(1 + w * 7, 1, 7.5);
-      ctx.shadowColor = '#22d3ee';
-      ctx.shadowBlur = w > 0.25 ? 10 : 0;
+      ctx.shadowColor = theme.curvePrimary;
+      ctx.shadowBlur = w > 0.25 && !theme.isLight ? 10 : 0;
       ctx.beginPath();
       ctx.moveTo(x1, tokenY - 14);
       ctx.quadraticCurveTo(cpX, cpY, x2, tokenY - 14);
@@ -279,21 +283,23 @@ export const AttentionLab: React.FC<AttentionLabProps> = ({
 
       ctx.save();
       ctx.fillStyle = isQ
-        ? 'rgba(251, 191, 36, 0.25)'
-        : `rgba(34, 211, 238, ${(0.06 + w * 0.45).toFixed(2)})`;
-      ctx.strokeStyle = isQ ? '#fbbf24' : w > 0.2 ? '#22d3ee' : '#263246';
+        ? 'rgba(217, 119, 6, 0.22)'
+        : theme.isLight
+          ? `rgba(2, 132, 199, ${(0.06 + w * 0.42).toFixed(2)})`
+          : `rgba(34, 211, 238, ${(0.06 + w * 0.45).toFixed(2)})`;
+      ctx.strokeStyle = isQ ? theme.curveTertiary : w > 0.2 ? theme.curvePrimary : theme.panelBorder;
       ctx.lineWidth = isQ ? 2 : 1.2;
       ctx.beginPath();
       ctx.roundRect(cx - pillW * 0.5, tokenY - 13, pillW, 26, 6);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = isQ ? '#fde68a' : '#f1f5f9';
+      ctx.fillStyle = isQ ? theme.curveTertiary : theme.textPrimary;
       ctx.fillText(tokens[j]!, cx, tokenY);
 
       if (w >= 0.04) {
         ctx.font = '10px ui-monospace, monospace';
-        ctx.fillStyle = '#67e8f9';
+        ctx.fillStyle = theme.curvePrimary;
         ctx.fillText(`${(w * 100).toFixed(0)}%`, cx, tokenY + 20);
         ctx.font = 'bold 11px ui-monospace, monospace';
       }
@@ -301,7 +307,7 @@ export const AttentionLab: React.FC<AttentionLabProps> = ({
     }
 
     // Divider
-    ctx.strokeStyle = '#1F2937';
+    ctx.strokeStyle = theme.panelBorder;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(0, topH);
@@ -319,7 +325,7 @@ export const AttentionLab: React.FC<AttentionLabProps> = ({
     ctx.font = '10px ui-monospace, monospace';
     for (let r = 0; r < n; r++) {
       // Row label (Query)
-      ctx.fillStyle = r === activeQ ? '#fbbf24' : '#94a3b8';
+      ctx.fillStyle = r === activeQ ? theme.curveTertiary : theme.textMuted;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillText(tokens[r]!, matX - 8, matY + (r + 0.5) * cellS);
@@ -331,8 +337,10 @@ export const AttentionLab: React.FC<AttentionLabProps> = ({
         const cy = matY + r * cellS;
 
         ctx.fillStyle = masked
-          ? '#0B101B'
-          : `rgba(34, 211, 238, ${clamp(val * 1.15, 0.04, 0.96).toFixed(2)})`;
+          ? theme.surfaceAlt
+          : theme.isLight
+            ? `rgba(2, 132, 199, ${clamp(val * 1.15, 0.05, 0.96).toFixed(2)})`
+            : `rgba(34, 211, 238, ${clamp(val * 1.15, 0.04, 0.96).toFixed(2)})`;
         ctx.fillRect(cx, cy, cellS - 1, cellS - 1);
 
         if (r === activeQ) {
@@ -346,7 +354,7 @@ export const AttentionLab: React.FC<AttentionLabProps> = ({
       ctx.save();
       ctx.translate(matX + (r + 0.5) * cellS, matY - 6);
       ctx.rotate(-0.45);
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = theme.textMuted;
       ctx.textAlign = 'left';
       ctx.fillText(tokens[r]!, 0, 0);
       ctx.restore();

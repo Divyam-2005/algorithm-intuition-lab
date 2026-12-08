@@ -10,6 +10,7 @@ import {
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { compileExpression } from '../engine/mathEngine';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -385,10 +386,11 @@ export const BiasVarianceLab: React.FC<BiasVarianceLabProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     drawScientificGrid(ctx, width, height, vp);
@@ -404,7 +406,7 @@ export const BiasVarianceLab: React.FC<BiasVarianceLabProps> = ({
       ctx.strokeStyle = strokeStyle;
       ctx.lineWidth = lineWidth;
       if (dashed) ctx.setLineDash([6, 5]);
-      if (glow) {
+      if (glow && !theme.isLight) {
         ctx.shadowColor = strokeStyle;
         ctx.shadowBlur = 7;
       }
@@ -446,10 +448,10 @@ export const BiasVarianceLab: React.FC<BiasVarianceLabProps> = ({
     }
 
     // 2. Ground Truth Function (dashed emerald)
-    drawCurve(evalTruth, '#34d399', 2.0, true, false);
+    drawCurve(evalTruth, theme.curveSecondary, 2.0, true, false);
 
     // 3. Fitted Polynomial Curve (solid glowing cyan)
-    drawCurve((x) => evalPoly(fitBundle.primaryW, x), '#22d3ee', 2.6, false, true);
+    drawCurve((x) => evalPoly(fitBundle.primaryW, x), theme.curvePrimary, 2.6, false, true);
 
     // 4. Residual segments + Noisy Sample Points
     const pts = samplesRef.current;
@@ -467,8 +469,8 @@ export const BiasVarianceLab: React.FC<BiasVarianceLabProps> = ({
       ctx.lineTo(predSp.sx, predSp.sy);
       ctx.stroke();
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = theme.bg;
+      ctx.strokeStyle = theme.curvePrimary;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.arc(sp.sx, sp.sy, 4.6, 0, Math.PI * 2);
@@ -479,20 +481,20 @@ export const BiasVarianceLab: React.FC<BiasVarianceLabProps> = ({
 
     // Legend pill
     ctx.save();
-    ctx.fillStyle = 'rgba(17, 24, 39, 0.88)';
-    ctx.strokeStyle = 'rgba(31, 41, 55, 1)';
+    ctx.fillStyle = theme.panelOverlay;
+    ctx.strokeStyle = theme.panelBorder;
     ctx.beginPath();
     ctx.roundRect(14, 14, bootstrap ? 345 : 225, 30, 8);
     ctx.fill();
     ctx.stroke();
     ctx.font = '11px ui-monospace, monospace';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = theme.curveSecondary;
     ctx.fillText('--- Truth', 24, 29);
-    ctx.fillStyle = '#22d3ee';
+    ctx.fillStyle = theme.curvePrimary;
     ctx.fillText(`─── Fit (deg ${degree})`, 104, 29);
     if (bootstrap) {
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = theme.curveTertiary;
       ctx.fillText('─── 15x Bootstrap', 222, 29);
     }
     ctx.restore();

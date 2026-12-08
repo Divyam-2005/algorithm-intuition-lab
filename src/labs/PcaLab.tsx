@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -304,12 +305,13 @@ export const PcaLab: React.FC<PcaLabProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
     const pts = pointsRef.current;
     const st = computePca(pts);
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     drawScientificGrid(ctx, width, height, vp);
@@ -382,8 +384,8 @@ export const PcaLab: React.FC<PcaLabProps> = ({
       const pt = pts[i]!;
       const sp = worldToScreen(pt.x, pt.y, vp, width, height);
       ctx.save();
-      ctx.fillStyle = '#38bdf8';
-      ctx.strokeStyle = '#090D16';
+      ctx.fillStyle = theme.curvePrimary;
+      ctx.strokeStyle = theme.pointStroke;
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.arc(sp.sx, sp.sy, 5, 0, Math.PI * 2);
@@ -410,18 +412,18 @@ export const PcaLab: React.FC<PcaLabProps> = ({
       height
     );
 
-    drawArrow(ctx, meanSp.sx, meanSp.sy, tip1.sx, tip1.sy, '#22d3ee', 3.0);
-    drawArrow(ctx, meanSp.sx, meanSp.sy, tip2.sx, tip2.sy, '#c084fc', 2.6);
+    drawArrow(ctx, meanSp.sx, meanSp.sy, tip1.sx, tip1.sy, theme.curvePrimary, 3.0);
+    drawArrow(ctx, meanSp.sx, meanSp.sy, tip2.sx, tip2.sy, theme.curveQuaternary, 2.6);
 
     ctx.font = 'bold 11px ui-monospace, monospace';
-    ctx.fillStyle = '#67e8f9';
+    ctx.fillStyle = theme.curvePrimary;
     ctx.fillText(`PC₁ (${(st.varRatio1 * 100).toFixed(1)}%)`, tip1.sx + 8, tip1.sy - 6);
-    ctx.fillStyle = '#e9d5ff';
+    ctx.fillStyle = theme.curveQuaternary;
     ctx.fillText(`PC₂ (${(st.varRatio2 * 100).toFixed(1)}%)`, tip2.sx + 8, tip2.sy - 6);
 
     // Sample Mean marker
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#090D16';
+    ctx.fillStyle = theme.textPrimary;
+    ctx.strokeStyle = theme.pointStroke;
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.arc(meanSp.sx, meanSp.sy, 5.5, 0, Math.PI * 2);

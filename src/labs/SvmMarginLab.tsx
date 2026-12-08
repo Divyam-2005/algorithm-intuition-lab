@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -330,13 +331,14 @@ export const SvmMarginLab: React.FC<SvmMarginLabProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
-    const offKey = `${kernel}|${costC.toFixed(2)}|${gamma.toFixed(2)}|${dataVer}|${vp.centerX.toFixed(
+    const offKey = `${theme.mode}|${kernel}|${costC.toFixed(2)}|${gamma.toFixed(2)}|${dataVer}|${vp.centerX.toFixed(
       4
     )}|${vp.centerY.toFixed(4)}|${vp.scale.toFixed(2)}|${width}x${height}`;
 
@@ -449,7 +451,7 @@ export const SvmMarginLab: React.FC<SvmMarginLabProps> = ({
             octx.stroke();
             octx.restore();
           };
-          drawContour(0, '#f8fafc', 2.4, false);
+          drawContour(0, theme.boundaryStroke, 2.4, false);
           drawContour(1, 'rgba(251, 113, 133, 0.65)', 1.4, true);
           drawContour(-1, 'rgba(34, 211, 238, 0.65)', 1.4, true);
         }
@@ -491,7 +493,7 @@ export const SvmMarginLab: React.FC<SvmMarginLabProps> = ({
         ctx.restore();
       };
 
-      drawLine(0, '#f8fafc', 2.4, false);
+      drawLine(0, theme.boundaryStroke, 2.4, false);
       drawLine(1, 'rgba(251, 113, 133, 0.75)', 1.5, true);
       drawLine(-1, 'rgba(34, 211, 238, 0.75)', 1.5, true);
 
@@ -528,11 +530,11 @@ export const SvmMarginLab: React.FC<SvmMarginLabProps> = ({
       const pt = pts[i]!;
       const sp = worldToScreen(pt.x, pt.y, vp, width, height);
       const isSV = (solution.alphas[i] ?? 0) > 1e-3;
-      const col = pt.label === 0 ? '#22d3ee' : '#fb7185';
+      const col = pt.label === 0 ? theme.curvePrimary : theme.curveAccent;
 
       if (isSV) {
         ctx.save();
-        ctx.strokeStyle = '#fbbf24';
+        ctx.strokeStyle = theme.curveTertiary;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(sp.sx, sp.sy, 9, 0, Math.PI * 2);
@@ -542,7 +544,7 @@ export const SvmMarginLab: React.FC<SvmMarginLabProps> = ({
 
       ctx.save();
       ctx.fillStyle = col;
-      ctx.strokeStyle = '#090D16';
+      ctx.strokeStyle = theme.pointStroke;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(sp.sx, sp.sy, 5.2, 0, Math.PI * 2);

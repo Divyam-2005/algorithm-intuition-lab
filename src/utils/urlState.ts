@@ -1,4 +1,5 @@
 import { clamp } from '../utils/safeMath';
+import type { ThemeMode } from '../utils/canvasTheme';
 import type { FpsTarget } from '../engine/simulationLoop';
 
 export type TabId =
@@ -101,6 +102,7 @@ export interface ShareableLabState {
   fps: FpsTarget;
   speed: number;
   theory: boolean;
+  theme: ThemeMode;
   // Tab 1
   gMode: GraphMode;
   gEq: string;
@@ -237,6 +239,7 @@ const VALID_TABS: readonly TabId[] = [
 ];
 
 const VALID_FPS: readonly FpsTarget[] = ['30', 'auto', '60', '120', '144', 'uncapped'];
+const VALID_THEMES: readonly ThemeMode[] = ['dark', 'light'];
 const VALID_GRAPH_MODES: readonly GraphMode[] = [
   'explicit',
   'implicit',
@@ -291,6 +294,7 @@ export const DEFAULT_SHAREABLE_STATE: ShareableLabState = {
   fps: 'auto',
   speed: 1.0,
   theory: false,
+  theme: 'dark',
   gMode: 'explicit',
   gEq: 'y = a * exp(-b * abs(x)) * cos(w * x + phi)',
   gEq2: 'y = a * exp(-b * abs(x))',
@@ -421,6 +425,9 @@ export function decodeUrlState(search: string): Partial<ShareableLabState> {
 
     const fps = pickEnum(params.get('fps'), VALID_FPS);
     if (fps) out.fps = fps;
+
+    const theme = pickEnum(params.get('theme'), VALID_THEMES);
+    if (theme) out.theme = theme;
 
     if (params.has('spd')) {
       out.speed = parseBoundedNum(params.get('spd'), DEFAULT_SHAREABLE_STATE.speed, 0.25, 4.0);
@@ -632,6 +639,7 @@ export function encodeUrlState(state: ShareableLabState): string {
   params.set('fps', state.fps);
   params.set('spd', state.speed.toFixed(2));
   if (state.theory) params.set('theory', '1');
+  if (state.theme === 'light') params.set('theme', 'light');
 
   if (state.tab === 'graph') {
     params.set('gm', state.gMode);

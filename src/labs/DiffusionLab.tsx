@@ -3,6 +3,7 @@ import { RefreshCw, RotateCcw, Wand2 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -256,10 +257,11 @@ export const DiffusionLab: React.FC<DiffusionLabProps> = ({
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
     const curT = tFloatRef.current;
+    const theme = getCanvasTheme();
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     drawScientificGrid(ctx, width, height, vp);
@@ -305,9 +307,14 @@ export const DiffusionLab: React.FC<DiffusionLabProps> = ({
     for (let i = 0; i < pts.length; i++) {
       const sp = worldToScreen(pts[i]!.x, pts[i]!.y, vp, width, height);
       ctx.save();
-      ctx.fillStyle = progress > 0.7 ? '#22d3ee' : progress > 0.3 ? '#a78bfa' : '#fb7185';
+      ctx.fillStyle =
+        progress > 0.7
+          ? theme.curvePrimary
+          : progress > 0.3
+            ? theme.curveQuaternary
+            : theme.curveAccent;
       ctx.shadowColor = ctx.fillStyle;
-      ctx.shadowBlur = 6;
+      ctx.shadowBlur = theme.isLight ? 0 : 6;
       ctx.beginPath();
       ctx.arc(sp.sx, sp.sy, 4.2, 0, Math.PI * 2);
       ctx.fill();

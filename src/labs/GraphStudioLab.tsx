@@ -25,6 +25,7 @@ import {
   type CompiledExpression,
 } from '../engine/mathEngine';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -80,7 +81,6 @@ interface StreamParticle {
 }
 
 const DEFAULT_VP: Viewport2D = { centerX: 0, centerY: 0, scale: 56 };
-const CURVE_COLORS = ['#22d3ee', '#34d399', '#f59e0b'];
 
 function detectModeFromSyntax(raw: string, hasEq2: boolean): GraphMode | null {
   const s = raw.trim();
@@ -473,12 +473,14 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
     const scopeBase = paramsRef.current;
+    const theme = getCanvasTheme();
+    const curveColors = [theme.curvePrimary, theme.curveSecondary, theme.curveTertiary];
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     // Clear backdrop
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     if (mode !== 'surface3d' || surfaceView === 'contour') {
@@ -565,16 +567,16 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
           ctx.setLineDash([]);
 
           // Handle pill on x-axis
-          ctx.fillStyle = '#f59e0b';
+          ctx.fillStyle = theme.curveTertiary;
           ctx.beginPath();
           ctx.arc(sx, clamp(originY, 16, height - 16), 6, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = '#090D16';
+          ctx.strokeStyle = theme.pointStroke;
           ctx.lineWidth = 1.5;
           ctx.stroke();
 
           ctx.font = 'bold 11px ui-monospace, monospace';
-          ctx.fillStyle = '#fcd34d';
+          ctx.fillStyle = theme.curveTertiary;
           ctx.textAlign = 'center';
           ctx.fillText(
             `${label}=${bx.toFixed(2)}`,
@@ -588,14 +590,14 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
       // Plot curves with asymptote pen-up breaks
       compiled.list.forEach((expr, idx) => {
         if (expr.error) return;
-        const color = CURVE_COLORS[idx % CURVE_COLORS.length]!;
+        const color = curveColors[idx % curveColors.length]!;
         ctx.save();
         ctx.strokeStyle = color;
         ctx.lineWidth = idx === 0 ? 2.4 : 1.9;
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
         ctx.shadowColor = color;
-        ctx.shadowBlur = idx === 0 ? 8 : 0;
+        ctx.shadowBlur = idx === 0 && !theme.isLight ? 8 : 0;
 
         ctx.beginPath();
         let penDown = false;
@@ -709,18 +711,18 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
           const boxH = 18 + hudLines.length * 16;
           const bx = clamp(pt.sx + 14, 10, width - boxW - 10);
           const by = clamp(pt.sy - boxH - 12, 10, height - boxH - 10);
-          ctx.fillStyle = 'rgba(17, 24, 39, 0.9)';
-          ctx.strokeStyle = 'rgba(34, 211, 238, 0.4)';
+          ctx.fillStyle = theme.panelOverlay;
+          ctx.strokeStyle = theme.panelBorder;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.roundRect(bx, by, boxW, boxH, 8);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = '#e2e8f0';
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
           hudLines.forEach((line, li) => {
-            ctx.fillStyle = li === 1 ? '#fbbf24' : li === 2 ? '#67e8f9' : '#f1f5f9';
+            ctx.fillStyle =
+              li === 1 ? theme.curveTertiary : li === 2 ? theme.curvePrimary : theme.textPrimary;
             ctx.fillText(line, bx + 10, by + 9 + li * 16);
           });
 
@@ -735,7 +737,7 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
     if (mode === 'implicit') {
       const expr = compiled.list[0];
       if (expr && !expr.error) {
-        const key = `${expr.source}|${JSON.stringify(scopeBase)}|${vp.centerX.toFixed(4)}|${vp.centerY.toFixed(4)}|${vp.scale.toFixed(2)}|${width}x${height}`;
+        const key = `${theme.mode}|${expr.source}|${JSON.stringify(scopeBase)}|${vp.centerX.toFixed(4)}|${vp.centerY.toFixed(4)}|${vp.scale.toFixed(2)}|${width}x${height}`;
         if (!offscreenRef.current) {
           offscreenRef.current = document.createElement('canvas');
         }
@@ -767,11 +769,11 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
               }
             }
 
-            octx.strokeStyle = '#22d3ee';
+            octx.strokeStyle = theme.curvePrimary;
             octx.lineWidth = 2.2;
             octx.lineCap = 'round';
-            octx.shadowColor = '#22d3ee';
-            octx.shadowBlur = 6;
+            octx.shadowColor = theme.curvePrimary;
+            octx.shadowBlur = theme.isLight ? 0 : 6;
             octx.beginPath();
 
             const interp = (v1: number, v2: number) => {
@@ -925,10 +927,10 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
       const steps = 650;
       const span = Math.max(1e-4, tMax - tMin);
       ctx.save();
-      ctx.strokeStyle = '#22d3ee';
+      ctx.strokeStyle = theme.curvePrimary;
       ctx.lineWidth = 2.3;
-      ctx.shadowColor = '#22d3ee';
-      ctx.shadowBlur = 6;
+      ctx.shadowColor = theme.curvePrimary;
+      ctx.shadowBlur = theme.isLight ? 0 : 6;
       ctx.beginPath();
       let pen = false;
       for (let i = 0; i <= steps; i++) {
@@ -1108,7 +1110,7 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
       const expr = compiled.list[0];
       if (expr && !expr.error) {
         if (surfaceView === 'contour') {
-          const key = `c|${expr.source}|${JSON.stringify(scopeBase)}|${vp.centerX.toFixed(4)}|${vp.centerY.toFixed(4)}|${vp.scale.toFixed(2)}|${width}x${height}`;
+          const key = `${theme.mode}|c|${expr.source}|${JSON.stringify(scopeBase)}|${vp.centerX.toFixed(4)}|${vp.centerY.toFixed(4)}|${vp.scale.toFixed(2)}|${width}x${height}`;
           if (!offscreenRef.current) offscreenRef.current = document.createElement('canvas');
           const off = offscreenRef.current;
           if (off.width !== Math.floor(width * dpr) || off.height !== Math.floor(height * dpr)) {
@@ -1288,13 +1290,13 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
           ctx.fillStyle = '#6ee7b7';
           ctx.fillText('y', axY.sx + 6, axY.sy);
 
-          ctx.fillStyle = 'rgba(17, 24, 39, 0.85)';
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.fillStyle = theme.panelOverlay;
+          ctx.strokeStyle = theme.panelBorder;
           ctx.beginPath();
           ctx.roundRect(14, height - 42, 235, 28, 8);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = '#cbd5e1';
+          ctx.fillStyle = theme.textSecondary;
           ctx.fillText('Drag canvas to rotate 3D surface', 24, height - 24);
         }
       }
@@ -1366,10 +1368,10 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
       // Draw synthesized wave across the viewport
       const waveStartX = fourierType !== 'custom' ? origin.sx + radiusScale * 1.9 : 0;
       ctx.save();
-      ctx.strokeStyle = '#22d3ee';
+      ctx.strokeStyle = theme.curvePrimary;
       ctx.lineWidth = 2.4;
-      ctx.shadowColor = '#22d3ee';
-      ctx.shadowBlur = 7;
+      ctx.shadowColor = theme.curvePrimary;
+      ctx.shadowBlur = theme.isLight ? 0 : 7;
       ctx.beginPath();
 
       const evalFourier = (x: number) => {

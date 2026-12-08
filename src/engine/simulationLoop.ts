@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { subscribeCanvasTheme } from '../utils/canvasTheme';
 
 export type FpsTarget = '30' | 'auto' | '60' | '120' | '144' | 'uncapped';
 
@@ -93,6 +94,7 @@ export function useSimulationLoop(options: SimulationLoopOptions): {
     window.addEventListener('wheel', onUserActivity, { passive: true });
     window.addEventListener('keydown', onUserActivity, { passive: true });
     window.addEventListener('input', onUserActivity, { passive: true });
+    const unsubTheme = subscribeCanvasTheme(() => wakeLoop());
 
     const tick = (now: number) => {
       if (isDisposed) return;
@@ -211,6 +213,7 @@ export function useSimulationLoop(options: SimulationLoopOptions): {
     return () => {
       isDisposed = true;
       cancelAnimationFrame(rafId);
+      unsubTheme();
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('pointerdown', onUserActivity);
       window.removeEventListener('pointermove', onUserActivity);

@@ -10,6 +10,7 @@ import {
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { compileExpression, gradient2D } from '../engine/mathEngine';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -536,14 +537,15 @@ export const OptimizerRaceLab: React.FC<OptimizerRaceProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     // 1. Offscreen-cached contour heatmap
-    const offKey = `${surface}|${surface === 'custom' ? customExpr : ''}|${vp.centerX.toFixed(4)}|${vp.centerY.toFixed(4)}|${vp.scale.toFixed(2)}|${width}x${height}`;
+    const offKey = `${theme.mode}|${surface}|${surface === 'custom' ? customExpr : ''}|${vp.centerX.toFixed(4)}|${vp.centerY.toFixed(4)}|${vp.scale.toFixed(2)}|${width}x${height}`;
     if (!offscreenRef.current) offscreenRef.current = document.createElement('canvas');
     const off = offscreenRef.current;
     if (off.width !== Math.floor(width * dpr) || off.height !== Math.floor(height * dpr)) {
@@ -601,21 +603,21 @@ export const OptimizerRaceLab: React.FC<OptimizerRaceProps> = ({
     // 2. Starting point marker (draggable)
     const startSp = worldToScreen(startX, startY, vp, width, height);
     ctx.save();
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = theme.textPrimary;
     ctx.lineWidth = 1.8;
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
     ctx.arc(startSp.sx, startSp.sy, 11, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.beginPath();
     ctx.arc(startSp.sx, startSp.sy, 4.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = theme.curvePrimary;
     ctx.stroke();
     ctx.font = 'bold 10px ui-monospace, monospace';
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = theme.textPrimary;
     ctx.fillText('START (x₀,y₀)', startSp.sx + 14, startSp.sy - 8);
     ctx.restore();
 
@@ -625,15 +627,16 @@ export const OptimizerRaceLab: React.FC<OptimizerRaceProps> = ({
       const st = states[i]!;
       const cfg = OPTIMIZERS[i]!;
       if (!enabled[st.id]) continue;
+      const strokeCol = cfg.id === 'sgd' ? theme.textPrimary : cfg.color;
 
       if (st.trail.length >= 2) {
         ctx.save();
-        ctx.strokeStyle = cfg.color;
+        ctx.strokeStyle = strokeCol;
         ctx.lineWidth = 2.1;
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
-        ctx.shadowColor = cfg.color;
-        ctx.shadowBlur = 6;
+        ctx.shadowColor = strokeCol;
+        ctx.shadowBlur = theme.isLight ? 0 : 6;
         ctx.beginPath();
         for (let j = 0; j < st.trail.length; j++) {
           const p = worldToScreen(st.trail[j]!.x, st.trail[j]!.y, vp, width, height);
@@ -670,7 +673,7 @@ export const OptimizerRaceLab: React.FC<OptimizerRaceProps> = ({
           const scaleLen = Math.min(40, Math.max(8, vMag * vp.scale * 2.5));
           const ang = Math.atan2(-st.vy, st.vx);
           ctx.save();
-          ctx.strokeStyle = cfg.color;
+          ctx.strokeStyle = strokeCol;
           ctx.lineWidth = 1.6;
           ctx.beginPath();
           ctx.moveTo(head.sx, head.sy);
@@ -682,8 +685,8 @@ export const OptimizerRaceLab: React.FC<OptimizerRaceProps> = ({
 
       // Head marker
       ctx.save();
-      ctx.fillStyle = st.status === 'diverged' ? '#ef4444' : cfg.color;
-      ctx.strokeStyle = '#090D16';
+      ctx.fillStyle = st.status === 'diverged' ? '#ef4444' : strokeCol;
+      ctx.strokeStyle = theme.pointStroke;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.arc(head.sx, head.sy, 5.5, 0, Math.PI * 2);

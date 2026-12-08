@@ -3,6 +3,7 @@ import { Brush, Eraser, Eye, Move, RotateCcw, Trash2 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   screenToWorld,
   useHiDPICanvas,
@@ -245,6 +246,7 @@ export const CnnFilterLab: React.FC<CnnFilterLabProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
     const { padSize, padded, outSize, fmap, poolSize, pooled, minVal, maxVal } = convResult;
     const scanIdx = scanIdxRef.current % (outSize * outSize);
     const curOr = Math.floor(scanIdx / outSize);
@@ -252,7 +254,7 @@ export const CnnFilterLab: React.FC<CnnFilterLabProps> = ({
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     const drawGridMatrix = (
@@ -267,7 +269,7 @@ export const CnnFilterLab: React.FC<CnnFilterLabProps> = ({
     ) => {
       const topSp = worldToScreen(originWx, originWy, vp, width, height);
       ctx.font = 'bold 11px ui-monospace, monospace';
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = theme.textPrimary;
       ctx.textAlign = 'left';
       ctx.fillText(title, topSp.sx, topSp.sy - 10);
 
@@ -283,9 +285,9 @@ export const CnnFilterLab: React.FC<CnnFilterLabProps> = ({
             padHighlight !== undefined &&
             (r < padHighlight || r >= dim - padHighlight || c < padHighlight || c >= dim - padHighlight)
           ) {
-            ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
           } else {
-            ctx.strokeStyle = 'rgba(30, 41, 59, 0.7)';
+            ctx.strokeStyle = theme.isLight ? 'rgba(148, 163, 184, 0.55)' : 'rgba(30, 41, 59, 0.7)';
           }
           ctx.lineWidth = 0.8;
           ctx.strokeRect(sp.sx, sp.sy, pxSize - 0.5, pxSize - 0.5);
@@ -297,10 +299,14 @@ export const CnnFilterLab: React.FC<CnnFilterLabProps> = ({
     const mapFeatureColor = (v: number) => {
       if (v >= 0) {
         const t = clamp(v / absMax, 0, 1);
-        return `rgba(34, 211, 238, ${(0.08 + t * 0.92).toFixed(2)})`;
+        return theme.isLight
+          ? `rgba(2, 132, 199, ${(0.08 + t * 0.92).toFixed(2)})`
+          : `rgba(34, 211, 238, ${(0.08 + t * 0.92).toFixed(2)})`;
       }
       const t = clamp(-v / absMax, 0, 1);
-      return `rgba(251, 113, 133, ${(0.08 + t * 0.92).toFixed(2)})`;
+      return theme.isLight
+        ? `rgba(220, 38, 38, ${(0.08 + t * 0.92).toFixed(2)})`
+        : `rgba(251, 113, 133, ${(0.08 + t * 0.92).toFixed(2)})`;
     };
 
     // Layout 3 grids in world space centered nicely
@@ -313,7 +319,10 @@ export const CnnFilterLab: React.FC<CnnFilterLabProps> = ({
       inWy,
       1,
       `Input (${IMG_SIZE}×${IMG_SIZE}, Pad=${padding})`,
-      (v) => `rgba(241, 245, 249, ${(0.06 + clamp(v, 0, 1) * 0.9).toFixed(2)})`,
+      (v) =>
+        theme.isLight
+          ? `rgba(15, 23, 42, ${(0.06 + clamp(v, 0, 1) * 0.88).toFixed(2)})`
+          : `rgba(241, 245, 249, ${(0.06 + clamp(v, 0, 1) * 0.9).toFixed(2)})`,
       padding
     );
 
@@ -367,14 +376,14 @@ export const CnnFilterLab: React.FC<CnnFilterLabProps> = ({
 
     // Live dot product readout at bottom
     const dotVal = fmap[curOr * outSize + curOc]!;
-    ctx.fillStyle = 'rgba(17, 24, 39, 0.9)';
-    ctx.strokeStyle = '#1F2937';
+    ctx.fillStyle = theme.panelOverlay;
+    ctx.strokeStyle = theme.panelBorder;
     ctx.beginPath();
     ctx.roundRect(14, height - 42, 320, 28, 7);
     ctx.fill();
     ctx.stroke();
     ctx.font = '11px ui-monospace, monospace';
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = theme.curveTertiary;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(

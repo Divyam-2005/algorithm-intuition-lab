@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   useHiDPICanvas,
   useSpacePanKey,
@@ -414,10 +415,11 @@ export const SearchGamesLab: React.FC<SearchGamesLabProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     if (searchMode === 'grid') {
@@ -434,17 +436,17 @@ export const SearchGamesLab: React.FC<SearchGamesLabProps> = ({
           const k = keyOf(r, c);
           const cell = grid[r]![c]!;
 
-          let fill = '#0D1320';
-          if (cell === 1) fill = '#334155';
-          else if (cell === 2) fill = '#78350f';
-          else if (frame.visited.has(k)) fill = 'rgba(56, 189, 248, 0.24)';
-          if (frame.frontier.has(k) && cell !== 1) fill = 'rgba(167, 139, 250, 0.5)';
-          if (frame.path.includes(k)) fill = '#10b981';
-          if (r === startCell[0] && c === startCell[1]) fill = '#22d3ee';
-          if (r === goalCell[0] && c === goalCell[1]) fill = '#fb7185';
+          let fill = theme.surfaceAlt;
+          if (cell === 1) fill = theme.isLight ? '#475569' : '#334155';
+          else if (cell === 2) fill = theme.isLight ? '#fef3c7' : '#78350f';
+          else if (frame.visited.has(k)) fill = theme.isLight ? 'rgba(2, 132, 199, 0.22)' : 'rgba(56, 189, 248, 0.24)';
+          if (frame.frontier.has(k) && cell !== 1) fill = theme.isLight ? 'rgba(124, 58, 237, 0.4)' : 'rgba(167, 139, 250, 0.5)';
+          if (frame.path.includes(k)) fill = theme.curveSecondary;
+          if (r === startCell[0] && c === startCell[1]) fill = theme.curvePrimary;
+          if (r === goalCell[0] && c === goalCell[1]) fill = theme.curveAccent;
 
           ctx.fillStyle = fill;
-          ctx.strokeStyle = '#1E293B';
+          ctx.strokeStyle = theme.panelBorder;
           ctx.lineWidth = 1;
           ctx.fillRect(sp.sx, sp.sy, cellSize - 1, cellSize - 1);
           ctx.strokeRect(sp.sx, sp.sy, cellSize - 1, cellSize - 1);
@@ -528,16 +530,20 @@ export const SearchGamesLab: React.FC<SearchGamesLabProps> = ({
 
         ctx.save();
         const rad = isLeaf ? 17 : 21;
-        ctx.fillStyle = isPruned ? '#1f1218' : isActive ? '#164e63' : '#111827';
-        ctx.strokeStyle = isPruned
-          ? '#f43f5e'
+        ctx.fillStyle = isPruned
+          ? theme.isLight ? '#fee2e2' : '#1f1218'
           : isActive
-          ? '#22d3ee'
+            ? theme.isLight ? '#e0f2fe' : '#164e63'
+            : theme.surface;
+        ctx.strokeStyle = isPruned
+          ? theme.curveAccent
+          : isActive
+          ? theme.curvePrimary
           : isLeaf
-          ? '#64748b'
+          ? theme.textMuted
           : isMax
-          ? '#34d399'
-          : '#fbbf24';
+          ? theme.curveSecondary
+          : theme.curveTertiary;
         ctx.lineWidth = isActive ? 3 : 2;
         ctx.beginPath();
         ctx.arc(sp.sx, sp.sy, rad, 0, Math.PI * 2);
@@ -545,7 +551,7 @@ export const SearchGamesLab: React.FC<SearchGamesLabProps> = ({
         ctx.stroke();
 
         ctx.font = 'bold 12px ui-monospace, monospace';
-        ctx.fillStyle = isPruned ? '#fda4af' : '#f8fafc';
+        ctx.fillStyle = isPruned ? theme.curveAccent : theme.textPrimary;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(val !== null ? String(val) : '?', sp.sx, sp.sy);

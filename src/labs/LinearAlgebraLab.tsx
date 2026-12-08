@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
+import { getCanvasTheme } from '../utils/canvasTheme';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -297,12 +298,13 @@ export const LinearAlgebraLab: React.FC<LinearAlgebraProps> = ({
 
     const { width, height, dpr } = size;
     const vp = viewportRef.current;
+    const theme = getCanvasTheme();
     const [a, b, c, d] = displayMatRef.current;
     const spec = analyzeMatrix([a, b, c, d]);
 
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090D16';
+    ctx.fillStyle = theme.bg;
     ctx.fillRect(0, 0, width, height);
 
     drawScientificGrid(ctx, width, height, vp);
@@ -385,10 +387,10 @@ export const LinearAlgebraLab: React.FC<LinearAlgebraProps> = ({
       ctx.setLineDash([]);
 
       // Transformed ellipse A(cos θ, sin θ)
-      ctx.strokeStyle = '#c084fc';
+      ctx.strokeStyle = theme.curveQuaternary;
       ctx.lineWidth = 2.1;
-      ctx.shadowColor = '#c084fc';
-      ctx.shadowBlur = 7;
+      ctx.shadowColor = theme.curveQuaternary;
+      ctx.shadowBlur = theme.isLight ? 0 : 7;
       ctx.beginPath();
       const N = 120;
       for (let i = 0; i <= N; i++) {
@@ -419,10 +421,10 @@ export const LinearAlgebraLab: React.FC<LinearAlgebraProps> = ({
       drawArrow(ctx, origin.sx, origin.sy, s2Tip.sx, s2Tip.sy, '#a78bfa', 1.8, 7);
 
       ctx.font = 'bold 11px ui-monospace, monospace';
-      ctx.fillStyle = '#f0abfc';
+      ctx.fillStyle = theme.curveQuaternary;
       ctx.fillText(`σ₁=${spec.sigma1.toFixed(2)}`, s1Tip.sx + 6, s1Tip.sy - 4);
       if (spec.sigma2 > 0.05) {
-        ctx.fillStyle = '#c4b5fd';
+        ctx.fillStyle = theme.curveQuaternary;
         ctx.fillText(`σ₂=${spec.sigma2.toFixed(2)}`, s2Tip.sx + 6, s2Tip.sy - 4);
       }
       ctx.restore();
@@ -469,8 +471,8 @@ export const LinearAlgebraLab: React.FC<LinearAlgebraProps> = ({
         ctx.fillText(`${label}=${lambda.toFixed(2)}`, tip.sx + 8, tip.sy + 4);
       };
 
-      drawEigen(spec.eigenvec1, spec.lambda1, 'rgba(251, 191, 36, 0.35)', '#fbbf24', 'λ₁');
-      drawEigen(spec.eigenvec2, spec.lambda2, 'rgba(251, 146, 60, 0.35)', '#fb923c', 'λ₂');
+      drawEigen(spec.eigenvec1, spec.lambda1, 'rgba(217, 119, 6, 0.35)', theme.curveTertiary, 'λ₁');
+      drawEigen(spec.eigenvec2, spec.lambda2, 'rgba(234, 88, 12, 0.35)', theme.curveAccent, 'λ₂');
     }
 
     // 5. Basis Vectors î (Cyan) and ĵ (Emerald) with draggable handles
