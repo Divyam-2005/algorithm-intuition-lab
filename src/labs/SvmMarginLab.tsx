@@ -7,6 +7,12 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
+import {
+  DataImportModal,
+  SidebarDataImportBar,
+  useLabImportModalState,
+  type DataImportApplyPayload,
+} from '../components/DataImportModal';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
 import {
@@ -269,14 +275,45 @@ export const SvmMarginLab: React.FC<SvmMarginLabProps> = ({
   const [toolMode, setToolMode] = useState<'drag' | 'add0' | 'add1' | 'pan'>('drag');
   const pointsRef = useRef<SvmPoint[]>(generateSvmDataset(dataset));
   const [dataVer, setDataVer] = useState(1);
+  const {
+    importOpen,
+    setImportOpen,
+    droppedDataset,
+    activeImportName,
+    setActiveImportName,
+    importedCount,
+    setImportedCount,
+  } = useLabImportModalState();
+  const isImportedRef = useRef(false);
 
   const regenerate = useCallback(() => {
+    isImportedRef.current = false;
+    setActiveImportName(null);
     pointsRef.current = generateSvmDataset(dataset);
     offscreenKeyRef.current = '';
     setDataVer((v) => v + 1);
-  }, [dataset]);
+  }, [dataset, setActiveImportName]);
+
+  const handleApplyImport = useCallback(
+    (payload: DataImportApplyPayload) => {
+      const raw = payload.points2D ?? [];
+      if (raw.length < 3) return;
+      const capped =
+        raw.length > 200
+          ? Array.from({ length: 200 }, (_, i) => raw[Math.floor((i * raw.length) / 200)]!)
+          : raw;
+      isImportedRef.current = true;
+      pointsRef.current = capped.map((p) => ({ x: p.x, y: p.y, label: p.label }));
+      offscreenKeyRef.current = '';
+      setActiveImportName(payload.datasetName);
+      setImportedCount(capped.length);
+      setDataVer((v) => v + 1);
+    },
+    [setActiveImportName, setImportedCount]
+  );
 
   useEffect(() => {
+    if (isImportedRef.current) return;
     regenerate();
   }, [regenerate]);
 
@@ -583,6 +620,13 @@ export const SvmMarginLab: React.FC<SvmMarginLabProps> = ({
   return (
     <div className="flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#090D16]">
       <aside className="w-full lg:w-[360px] shrink-0 bg-[#111827] border-b lg:border-b-0 lg:border-r border-[#1F2937] flex flex-col max-h-[46vh] lg:max-h-full overflow-y-auto">
+        <SidebarDataImportBar
+          activeImportName={activeImportName}
+          rowCount={importedCount}
+          onOpenImport={() => setImportOpen(true)}
+          onRestoreSynthetic={regenerate}
+        />
+
         <div className="p-3.5 border-b border-[#1F2937] space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
@@ -858,6 +902,17 @@ export const SvmMarginLab: React.FC<SvmMarginLabProps> = ({
           Drag points to watch Support Vectors &amp; Margin adapt live
         </div>
       </div>
+
+      <DataImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        labTitle="SVM Margin & Support Vectors"
+        schema="xy_label"
+        initialDataset={droppedDataset}
+        hasActiveImport={Boolean(activeImportName)}
+        onRestoreSynthetic={regenerate}
+        onApply={handleApplyImport}
+      />
     </div>
   );
 };

@@ -8,6 +8,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
+import {
+  DataImportModal,
+  SidebarDataImportBar,
+  useLabImportModalState,
+  type DataImportApplyPayload,
+} from '../components/DataImportModal';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
 import {
@@ -333,13 +339,41 @@ export const TreesEnsemblesLab: React.FC<TreesEnsemblesLabProps> = ({
   const pointsRef = useRef<TreePoint[]>(generateTreeDataset(dataset));
   const [dataVer, setDataVer] = useState(1);
 
+  const {
+    importOpen,
+    setImportOpen,
+    droppedDataset,
+    activeImportName,
+    setActiveImportName,
+    importedCount,
+    setImportedCount,
+  } = useLabImportModalState();
+  const isImportedRef = useRef(false);
+
   const regenerate = useCallback(() => {
+    isImportedRef.current = false;
+    setActiveImportName(null);
     pointsRef.current = generateTreeDataset(dataset);
     offscreenKeyRef.current = '';
     setDataVer((v) => v + 1);
-  }, [dataset]);
+  }, [dataset, setActiveImportName]);
+
+  const handleApplyImport = useCallback(
+    (payload: DataImportApplyPayload) => {
+      const raw = payload.points2D ?? [];
+      if (raw.length < 3) return;
+      isImportedRef.current = true;
+      pointsRef.current = raw.map((p) => ({ x: p.x, y: p.y, label: p.label }));
+      offscreenKeyRef.current = '';
+      setActiveImportName(payload.datasetName);
+      setImportedCount(raw.length);
+      setDataVer((v) => v + 1);
+    },
+    [setActiveImportName, setImportedCount]
+  );
 
   useEffect(() => {
+    if (isImportedRef.current) return;
     regenerate();
   }, [regenerate]);
 
@@ -615,6 +649,13 @@ export const TreesEnsemblesLab: React.FC<TreesEnsemblesLabProps> = ({
   return (
     <div className="flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#090D16]">
       <aside className="w-full lg:w-[360px] shrink-0 bg-[#111827] border-b lg:border-b-0 lg:border-r border-[#1F2937] flex flex-col max-h-[46vh] lg:max-h-full overflow-y-auto">
+        <SidebarDataImportBar
+          activeImportName={activeImportName}
+          rowCount={importedCount}
+          onOpenImport={() => setImportOpen(true)}
+          onRestoreSynthetic={regenerate}
+        />
+
         {/* Mode Switcher */}
         <div className="p-3.5 border-b border-[#1F2937] space-y-2.5">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
@@ -879,6 +920,17 @@ export const TreesEnsemblesLab: React.FC<TreesEnsemblesLabProps> = ({
           Click/drag to paint points &bull; Axis-aligned splits update live
         </div>
       </div>
+
+      <DataImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        labTitle="Trees, Random Forest & Boosting"
+        schema="xy_label"
+        initialDataset={droppedDataset}
+        hasActiveImport={Boolean(activeImportName)}
+        onRestoreSynthetic={regenerate}
+        onApply={handleApplyImport}
+      />
     </div>
   );
 };

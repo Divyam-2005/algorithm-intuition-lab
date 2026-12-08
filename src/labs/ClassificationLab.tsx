@@ -10,6 +10,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
+import {
+  DataImportModal,
+  SidebarDataImportBar,
+  useLabImportModalState,
+  type DataImportApplyPayload,
+} from '../components/DataImportModal';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
 import {
@@ -268,6 +274,16 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
   const [brushMode, setBrushMode] = useState<'0' | '1' | 'pan'>('0');
   const pointsRef = useRef<DataPoint[]>(generateDataset(dataset, noise));
   const [dataVersion, setDataVersion] = useState(1);
+  const {
+    importOpen,
+    setImportOpen,
+    droppedDataset,
+    activeImportName,
+    setActiveImportName,
+    importedCount,
+    setImportedCount,
+  } = useLabImportModalState();
+  const isImportedRef = useRef(false);
 
   const mlpRef = useRef<MlpNetwork>(createMlp(hiddenUnits));
   const kernelRef = useRef<KernelModel>({
@@ -310,6 +326,8 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
 
   // Regenerate dataset when preset or noise changes
   const regeneratePoints = useCallback(() => {
+    isImportedRef.current = false;
+    setActiveImportName(null);
     const pts = generateDataset(dataset, noise);
     pointsRef.current = pts;
     mlpRef.current = createMlp(configRef.current.hiddenUnits);
@@ -321,11 +339,42 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
     };
     offscreenKeyRef.current = '';
     setDataVersion((v) => v + 1);
-  }, [dataset, noise]);
+  }, [dataset, noise, setActiveImportName]);
 
   useEffect(() => {
+    if (isImportedRef.current) return;
     regeneratePoints();
   }, [regeneratePoints]);
+
+  const handleApplyImport = useCallback(
+    (payload: DataImportApplyPayload) => {
+      const raw = payload.points2D ?? [];
+      const capped =
+        raw.length > 400
+          ? Array.from({ length: 400 }, (_, i) => raw[Math.floor((i * raw.length) / 400)]!)
+          : raw;
+      const pts: DataPoint[] = capped.map((p, idx) => ({
+        x: p.x,
+        y: p.y,
+        label: p.label,
+        isVal: idx % 5 === 0,
+      }));
+      isImportedRef.current = true;
+      pointsRef.current = pts;
+      mlpRef.current = createMlp(configRef.current.hiddenUnits);
+      kernelRef.current = {
+        alphas: new Float64Array(pts.length),
+        bias: 0,
+        epoch: 0,
+        version: kernelRef.current.version + 1,
+      };
+      offscreenKeyRef.current = '';
+      setActiveImportName(payload.datasetName);
+      setImportedCount(pts.length);
+      setDataVersion((v) => v + 1);
+    },
+    [setActiveImportName, setImportedCount]
+  );
 
   // Reset MLP when hiddenUnits changes
   useEffect(() => {
@@ -949,6 +998,13 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
     <div className="flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#090D16]">
       {/* Left Sidebar */}
       <aside className="w-full lg:w-[365px] shrink-0 bg-[#111827] border-b lg:border-b-0 lg:border-r border-[#1F2937] flex flex-col max-h-[46vh] lg:max-h-full overflow-y-auto">
+        <SidebarDataImportBar
+          activeImportName={activeImportName}
+          rowCount={importedCount}
+          onOpenImport={() => setImportOpen(true)}
+          onRestoreSynthetic={regeneratePoints}
+        />
+
         {/* Dataset & Painter */}
         <div className="p-3.5 border-b border-[#1F2937] space-y-2.5">
           <div className="flex items-center justify-between">
@@ -1327,6 +1383,17 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
           Click/drag to paint points &bull; Hollow rings = 20% Validation &bull; Space+Drag to pan
         </div>
       </div>
+
+      <DataImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        labTitle="ML Classification & Kernels"
+        schema="xy_label"
+        initialDataset={droppedDataset}
+        hasActiveImport={Boolean(activeImportName)}
+        onRestoreSynthetic={regeneratePoints}
+        onApply={handleApplyImport}
+      />
     </div>
   );
 };

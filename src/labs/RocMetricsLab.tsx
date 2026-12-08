@@ -1,10 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BarChart2, RotateCcw } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
+import {
+  DataImportModal,
+  SidebarDataImportBar,
+  useLabImportModalState,
+  type DataImportApplyPayload,
+} from '../components/DataImportModal';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
 import { useHiDPICanvas } from '../utils/canvasViewport';
+import type { RocDataPoint } from '../utils/dataImporter';
 import { clamp, formatNum } from '../utils/safeMath';
 
 export interface RocMetricsLabProps {
@@ -61,22 +68,144 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const size = useHiDPICanvas(canvasRef);
+  const [importedRoc, setImportedRoc] = useState<RocDataPoint[] | null>(null);
+  const {
+    importOpen,
+    setImportOpen,
+    droppedDataset,
+    activeImportName,
+    setActiveImportName,
+    importedCount,
+    setImportedCount,
+  } = useLabImportModalState();
+
+  const restoreSynthetic = useCallback(() => {
+    setImportedRoc(null);
+    setActiveImportName(null);
+    setImportedCount(0);
+    onThresholdChange(0);
+    onSeparationChange(1.8);
+    onPosRatioChange(0.5);
+  }, [onThresholdChange, onSeparationChange, onPosRatioChange, setActiveImportName, setImportedCount]);
 
   const lastResetRef = useRef(resetSignal);
   useEffect(() => {
     if (resetSignal !== lastResetRef.current) {
       lastResetRef.current = resetSignal;
-      onThresholdChange(0);
-      onSeparationChange(1.8);
-      onPosRatioChange(0.5);
+      restoreSynthetic();
     }
-  }, [resetSignal, onThresholdChange, onSeparationChange, onPosRatioChange]);
+  }, [resetSignal, restoreSynthetic]);
+
+  const scoreBounds = useMemo(() => {
+    if (!importedRoc || importedRoc.length === 0) {
+      return { min: -4.5, max: 4.5, empPosRatio: posRatio, negKde: [] as number[], posKde: [] as number[], maxDensity: 0.44 * Math.max(posRatio, 1 - posRatio) + 0.05 };
+    }
+    let minS = Infinity;
+    let maxS = -Infinity;
+    const negScores: number[] = [];
+    const posScores: number[] = [];
+    for (const p of importedRoc) {
+      if (p.score < minS) minS = p.score;
+      if (p.score > maxS) maxS = p.score;
+      if (p.label === 1) posScores.push(p.score);
+      else negScores.push(p.score);
+    }
+    const span = Math.max(0.5, maxS - minS);
+    const lo = minS - span * 0.1;
+    const hi = maxS + span * 0.1;
+    const bw = Math.max(span * 0.09, 1e-3);
+    const gridN = 120;
+    const empPosRatio = posScores.length / Math.max(1, importedRoc.length);
+    const negKde = new Array<number>(gridN).fill(0);
+    const posKde = new Array<number>(gridN).fill(0);
+    let maxD = 0.05;
+    for (let i = 0; i < gridN; i++) {
+      const x = lo + (i / (gridN - 1)) * (hi - lo);
+      let d0 = 0;
+      for (const s of negScores) {
+        const z = (x - s) / bw;
+        d0 += Math.exp(-0.5 * z * z);
+      }
+      d0 = negScores.length > 0 ? (d0 / (negScores.length * bw * Math.sqrt(2 * Math.PI))) * (1 - empPosRatio) : 0;
+      let d1 = 0;
+      for (const s of posScores) {
+        const z = (x - s) / bw;
+        d1 += Math.exp(-0.5 * z * z);
+      }
+      d1 = posScores.length > 0 ? (d1 / (posScores.length * bw * Math.sqrt(2 * Math.PI))) * empPosRatio : 0;
+      negKde[i] = d0;
+      posKde[i] = d1;
+      if (d0 > maxD) maxD = d0;
+      if (d1 > maxD) maxD = d1;
+    }
+    return { min: lo, max: hi, empPosRatio, negKde, posKde, maxDensity: maxD * 1.12 };
+  }, [importedRoc, posRatio]);
+
+  const activePosRatio = importedRoc ? scoreBounds.empPosRatio : posRatio;
+  const activeThresh = clamp(threshold, scoreBounds.min, scoreBounds.max);
+
+  const handleApplyImport = useCallback(
+    (payload: DataImportApplyPayload) => {
+      const pts = payload.rocPoints ?? [];
+      if (pts.length < 4) return;
+      let minS = Infinity;
+      let maxS = -Infinity;
+      let posC = 0;
+      for (const p of pts) {
+        if (p.score < minS) minS = p.score;
+        if (p.score > maxS) maxS = p.score;
+        if (p.label === 1) posC++;
+      }
+      setImportedRoc(pts);
+      setActiveImportName(payload.datasetName);
+      setImportedCount(pts.length);
+      onThresholdChange(Number(((minS + maxS) * 0.5).toFixed(2)));
+      onPosRatioChange(Number(clamp(posC / pts.length, 0.01, 0.5).toFixed(2)));
+    },
+    [onThresholdChange, onPosRatioChange, setActiveImportName, setImportedCount]
+  );
 
   const mu0 = -separation * 0.5;
   const mu1 = separation * 0.5;
 
   const evalMetricsAt = useCallback(
     (tau: number) => {
+      if (importedRoc && importedRoc.length > 0) {
+        let tp = 0;
+        let fp = 0;
+        let fn = 0;
+        let tn = 0;
+        for (const pt of importedRoc) {
+          if (pt.label === 1) {
+            if (pt.score >= tau) tp++;
+            else fn++;
+          } else {
+            if (pt.score >= tau) fp++;
+            else tn++;
+          }
+        }
+        const total = Math.max(1, importedRoc.length);
+        const posTot = Math.max(1, tp + fn);
+        const negTot = Math.max(1, fp + tn);
+        const tpr = tp / posTot;
+        const fpr = fp / negTot;
+        const precision = tp + fp > 0 ? tp / (tp + fp) : 1;
+        const recall = tpr;
+        const f1 = precision + recall > 1e-8 ? (2 * precision * recall) / (precision + recall) : 0;
+        return {
+          tpr,
+          fpr,
+          precision,
+          recall,
+          f1,
+          acc: (tp + tn) / total,
+          tp: tp / total,
+          fp: fp / total,
+          fn: fn / total,
+          tn: tn / total,
+        };
+      }
+
       const tpr = 1 - normalCdf(tau, mu1); // Recall
       const fpr = 1 - normalCdf(tau, mu0);
       const tnr = 1 - fpr;
@@ -95,17 +224,19 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
       const acc = tp + tn;
       return { tpr, fpr, precision, recall, f1, acc, tp, fp, fn, tn };
     },
-    [mu0, mu1, posRatio]
+    [importedRoc, mu0, mu1, posRatio]
   );
 
-  const currentMetrics = useMemo(() => evalMetricsAt(threshold), [evalMetricsAt, threshold]);
+  const currentMetrics = useMemo(() => evalMetricsAt(activeThresh), [evalMetricsAt, activeThresh]);
 
   const curves = useMemo(() => {
     const rocPts: Array<{ fpr: number; tpr: number; tau: number }> = [];
     const prPts: Array<{ recall: number; precision: number; tau: number }> = [];
     const N = 160;
+    const lo = scoreBounds.min;
+    const hi = scoreBounds.max;
     for (let i = 0; i <= N; i++) {
-      const tau = 5 - (i / N) * 10; // sweep high -> low so FPR/Recall go 0 -> 1
+      const tau = hi - (i / N) * (hi - lo); // sweep high -> low so FPR/Recall go 0 -> 1
       const m = evalMetricsAt(tau);
       rocPts.push({ fpr: m.fpr, tpr: m.tpr, tau });
       prPts.push({ recall: m.recall, precision: m.precision, tau });
@@ -124,7 +255,7 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
         Math.abs(prPts[i]!.recall - prPts[i - 1]!.recall);
     }
     return { rocPts, prPts, rocAuc, prAuc };
-  }, [evalMetricsAt]);
+  }, [evalMetricsAt, scoreBounds.min, scoreBounds.max]);
 
   useEffect(() => {
     reportLabMetrics(15, {
@@ -167,13 +298,26 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
     const padB = 28;
     const plotW = Math.max(40, width - padL - padR);
     const plotH = Math.max(40, topH - padT - padB);
-    const xMin = -4.5;
-    const xMax = 4.5;
-    const maxDensity = 0.44 * Math.max(posRatio, 1 - posRatio) + 0.05;
+    const xMin = scoreBounds.min;
+    const xMax = scoreBounds.max;
+    const maxDensity = scoreBounds.maxDensity;
 
     const toSx = (x: number) => padL + ((x - xMin) / (xMax - xMin)) * plotW;
     const toSy = (y: number) => padT + plotH - (y / maxDensity) * plotH;
     const baseSy = padT + plotH;
+
+    const sampleEmpiricalDensity = (x: number, isPos: boolean) => {
+      if (!importedRoc) {
+        return (isPos ? posRatio : 1 - posRatio) * normalPdf(x, isPos ? mu1 : mu0);
+      }
+      const arr = isPos ? scoreBounds.posKde : scoreBounds.negKde;
+      if (arr.length === 0) return 0;
+      const t = clamp((x - xMin) / (xMax - xMin), 0, 1) * (arr.length - 1);
+      const idx = Math.floor(t);
+      const next = Math.min(arr.length - 1, idx + 1);
+      const frac = t - idx;
+      return arr[idx]! * (1 - frac) + arr[next]! * frac;
+    };
 
     // Baseline
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
@@ -184,14 +328,14 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
     ctx.stroke();
 
     // Shade FP (Class 0 right of τ) and TP (Class 1 right of τ)
-    const tauSx = clamp(toSx(threshold), padL, padL + plotW);
+    const tauSx = clamp(toSx(activeThresh), padL, padL + plotW);
 
     // Shade FP
     ctx.beginPath();
     ctx.moveTo(tauSx, baseSy);
     for (let sx = tauSx; sx <= padL + plotW; sx += 2) {
       const x = xMin + ((sx - padL) / plotW) * (xMax - xMin);
-      const y = (1 - posRatio) * normalPdf(x, mu0);
+      const y = sampleEmpiricalDensity(x, false);
       ctx.lineTo(sx, toSy(y));
     }
     ctx.lineTo(padL + plotW, baseSy);
@@ -204,7 +348,7 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
     ctx.moveTo(tauSx, baseSy);
     for (let sx = tauSx; sx <= padL + plotW; sx += 2) {
       const x = xMin + ((sx - padL) / plotW) * (xMax - xMin);
-      const y = posRatio * normalPdf(x, mu1);
+      const y = sampleEmpiricalDensity(x, true);
       ctx.lineTo(sx, toSy(y));
     }
     ctx.lineTo(padL + plotW, baseSy);
@@ -213,14 +357,14 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
     ctx.fill();
 
     // Draw Class 0 & Class 1 PDF curves
-    const drawDistCurve = (mu: number, weight: number, col: string) => {
+    const drawDistCurve = (isPos: boolean, col: string) => {
       ctx.save();
       ctx.strokeStyle = col;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       for (let sx = padL; sx <= padL + plotW; sx += 2) {
         const x = xMin + ((sx - padL) / plotW) * (xMax - xMin);
-        const y = weight * normalPdf(x, mu);
+        const y = sampleEmpiricalDensity(x, isPos);
         const sy = toSy(y);
         if (sx === padL) ctx.moveTo(sx, sy);
         else ctx.lineTo(sx, sy);
@@ -228,8 +372,8 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
       ctx.stroke();
       ctx.restore();
     };
-    drawDistCurve(mu0, 1 - posRatio, theme.curvePrimary);
-    drawDistCurve(mu1, posRatio, theme.curveAccent);
+    drawDistCurve(false, theme.curvePrimary);
+    drawDistCurve(true, theme.curveAccent);
 
     // Draggable Threshold Line τ
     ctx.save();
@@ -247,7 +391,7 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
     ctx.font = 'bold 11px ui-monospace, monospace';
     ctx.fillStyle = theme.curveTertiary;
     ctx.textAlign = 'center';
-    ctx.fillText(`τ = ${threshold.toFixed(2)}`, clamp(tauSx, padL + 36, padL + plotW - 36), padT - 6);
+    ctx.fillText(`τ = ${activeThresh.toFixed(2)}`, clamp(tauSx, padL + 36, padL + plotW - 36), padT - 6);
     ctx.restore();
 
     // Panel Divider
@@ -348,7 +492,7 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
       'True Positive Rate',
       curves.rocPts.map((p) => ({ x: p.fpr, y: p.tpr })),
       { x: currentMetrics.fpr, y: currentMetrics.tpr },
-      '#22d3ee',
+      theme.curvePrimary,
       (x) => x
     );
 
@@ -363,12 +507,12 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
       'Precision',
       curves.prPts.map((p) => ({ x: p.recall, y: p.precision })),
       { x: currentMetrics.recall, y: currentMetrics.precision },
-      '#34d399',
-      () => posRatio
+      theme.curveSecondary,
+      () => activePosRatio
     );
 
     ctx.restore();
-  }, [size, threshold, mu0, mu1, posRatio, curves, currentMetrics]);
+  }, [size, activeThresh, mu0, mu1, posRatio, activePosRatio, importedRoc, scoreBounds, curves, currentMetrics]);
 
   const { stepOnce } = useSimulationLoop({
     fpsTarget,
@@ -396,10 +540,10 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
     const padR = 24;
     const plotW = Math.max(40, size.width - padL - padR);
     const norm = clamp((sx - padL) / plotW, 0, 1);
-    onThresholdChange(Number((-4.5 + norm * 9.0).toFixed(2)));
+    onThresholdChange(Number((scoreBounds.min + norm * (scoreBounds.max - scoreBounds.min)).toFixed(2)));
   };
 
-  const scaleN = 1000;
+  const scaleN = importedRoc ? importedRoc.length : 1000;
   const tpCount = Math.round(currentMetrics.tp * scaleN);
   const fpCount = Math.round(currentMetrics.fp * scaleN);
   const fnCount = Math.round(currentMetrics.fn * scaleN);
@@ -408,6 +552,13 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
   return (
     <div className="flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#090D16]">
       <aside className="w-full lg:w-[360px] shrink-0 bg-[#111827] border-b lg:border-b-0 lg:border-r border-[#1F2937] flex flex-col max-h-[46vh] lg:max-h-full overflow-y-auto">
+        <SidebarDataImportBar
+          activeImportName={activeImportName}
+          rowCount={importedCount}
+          onOpenImport={() => setImportOpen(true)}
+          onRestoreSynthetic={restoreSynthetic}
+        />
+
         <IntuitionCard
           bullets={[
             'Drag the amber threshold τ in the top distribution panel to trade off False Positives vs. False Negatives.',
@@ -425,19 +576,21 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
           <div>
             <div className="flex justify-between text-xs mb-1">
               <span className="text-amber-300">Decision Threshold (τ)</span>
-              <span className="font-mono text-amber-200 tabular-nums">{threshold.toFixed(2)}</span>
+              <span className="font-mono text-amber-200 tabular-nums">{activeThresh.toFixed(2)}</span>
             </div>
             <input
               type="range"
-              min={-4}
-              max={4}
-              step={0.05}
-              value={threshold}
+              min={scoreBounds.min}
+              max={scoreBounds.max}
+              step={Math.max(0.01, (scoreBounds.max - scoreBounds.min) / 160)}
+              value={activeThresh}
               onChange={(e) => onThresholdChange(Number(e.target.value))}
               className="w-full"
             />
           </div>
 
+          {!importedRoc ? (
+          <>
           <div>
             <div className="flex justify-between text-xs mb-1">
               <span className="text-slate-300">Class Separation (d&apos;)</span>
@@ -471,12 +624,22 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
               className="w-full"
             />
           </div>
+          </>
+          ) : (
+            <div className="px-2.5 py-2 rounded-lg bg-[#0D1320] border border-[#1F2937] text-[11px] text-slate-300">
+              Empirical Prevalence:{' '}
+              <span className="font-mono text-rose-300 font-semibold">
+                {(activePosRatio * 100).toFixed(1)}%
+              </span>{' '}
+              positive across {importedRoc.length} samples
+            </div>
+          )}
         </div>
 
         {/* Live Confusion Matrix */}
         <div className="p-3.5 border-b border-[#1F2937] space-y-2">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Confusion Matrix (N = 1,000)
+            Confusion Matrix (N = {scaleN.toLocaleString()})
           </div>
           <div className="grid grid-cols-2 gap-1.5 font-mono text-xs tabular-nums">
             <div className="p-2 rounded-lg bg-emerald-500/15 border border-emerald-500/35">
@@ -542,11 +705,7 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
         <div className="absolute top-3 right-3">
           <button
             type="button"
-            onClick={() => {
-              onThresholdChange(0);
-              onSeparationChange(1.8);
-              onPosRatioChange(0.5);
-            }}
+            onClick={restoreSynthetic}
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#111827]/90 hover:bg-[#1E293B] border border-[#263246] text-xs text-slate-200 backdrop-blur-sm shadow-lg"
           >
             <RotateCcw className="w-3.5 h-3.5 text-cyan-400" />
@@ -554,6 +713,17 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
           </button>
         </div>
       </div>
+
+      <DataImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        labTitle="ROC-AUC & Threshold Metrics"
+        schema="roc"
+        initialDataset={droppedDataset}
+        hasActiveImport={Boolean(activeImportName)}
+        onRestoreSynthetic={restoreSynthetic}
+        onApply={handleApplyImport}
+      />
     </div>
   );
 };

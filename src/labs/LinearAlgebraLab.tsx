@@ -8,6 +8,7 @@ import {
   Sliders,
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
+import { MatrixPastePopover } from '../components/MatrixPastePopover';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
 import {
@@ -617,10 +618,13 @@ export const LinearAlgebraLab: React.FC<LinearAlgebraProps> = ({
       <aside className="w-full lg:w-[360px] shrink-0 bg-[#111827] border-b lg:border-b-0 lg:border-r border-[#1F2937] flex flex-col max-h-[46vh] lg:max-h-full overflow-y-auto">
         {/* Matrix Editor */}
         <div className="p-3.5 border-b border-[#1F2937] space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Transformation Matrix A (2×2)
             </span>
+            <MatrixPastePopover mode="2x2" onApply2x2={onMatrixChange} />
+          </div>
+          <div className="flex items-center justify-end">
             <span className="text-[10px] text-slate-400 font-mono">
               <span className="text-cyan-400">col₁=î</span> &bull;{' '}
               <span className="text-emerald-400">col₂=ĵ</span>

@@ -8,6 +8,13 @@ import {
   ScatterChart,
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
+import {
+  DataImportModal,
+  SidebarDataImportBar,
+  useLabImportModalState,
+  type DataImportApplyPayload,
+} from '../components/DataImportModal';
+import { MatrixPastePopover } from '../components/MatrixPastePopover';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
 import {
@@ -254,16 +261,54 @@ export const PcaLab: React.FC<PcaLabProps> = ({
 
   const pointsRef = useRef<PcaPoint[]>(generatePcaData(preset));
   const [dataVer, setDataVer] = useState(1);
+  const {
+    importOpen,
+    setImportOpen,
+    droppedDataset,
+    activeImportName,
+    setActiveImportName,
+    importedCount,
+    setImportedCount,
+  } = useLabImportModalState();
+  const isImportedRef = useRef(false);
 
   const regenerate = useCallback(
     (p: PcaPresetId, corr?: number) => {
+      isImportedRef.current = false;
+      setActiveImportName(null);
       pointsRef.current = generatePcaData(p, corr);
       setDataVer((v) => v + 1);
     },
-    []
+    [setActiveImportName]
+  );
+
+  const handleApplyImport = useCallback(
+    (payload: DataImportApplyPayload) => {
+      const pts = payload.points2D ?? [];
+      if (pts.length < 3) return;
+      isImportedRef.current = true;
+      pointsRef.current = pts.map((pt) => ({ x: pt.x, y: pt.y }));
+      setActiveImportName(payload.datasetName);
+      setImportedCount(pts.length);
+      setDataVer((v) => v + 1);
+    },
+    [setActiveImportName, setImportedCount]
+  );
+
+  const handleApplyPastedMatrix = useCallback(
+    (pts: Array<{ x: number; y: number }>, label: string) => {
+      if (pts.length < 2) return;
+      isImportedRef.current = true;
+      pointsRef.current = pts;
+      setActiveImportName(label);
+      setImportedCount(pts.length);
+      setDataVer((v) => v + 1);
+    },
+    [setActiveImportName, setImportedCount]
   );
 
   useEffect(() => {
+    if (isImportedRef.current) return;
     regenerate(preset);
     setCorrSlider(
       preset === 'correlated'
@@ -535,19 +580,29 @@ export const PcaLab: React.FC<PcaLabProps> = ({
     <div className="flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#090D16]">
       {/* Left Sidebar */}
       <aside className="w-full lg:w-[360px] shrink-0 bg-[#111827] border-b lg:border-b-0 lg:border-r border-[#1F2937] flex flex-col max-h-[46vh] lg:max-h-full overflow-y-auto">
+        <SidebarDataImportBar
+          activeImportName={activeImportName}
+          rowCount={importedCount}
+          onOpenImport={() => setImportOpen(true)}
+          onRestoreSynthetic={() => regenerate(preset, corrSlider)}
+        />
+
         <div className="p-3.5 border-b border-[#1F2937] space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <ScatterChart className="w-3.5 h-3.5 text-cyan-400" />
-              PCA Scatter Distribution
+              PCA Scatter
             </span>
-            <button
-              type="button"
-              onClick={() => regenerate(preset, corrSlider)}
-              className="inline-flex items-center gap-1 text-[11px] text-cyan-400 hover:text-cyan-300"
-            >
-              <RefreshCw className="w-3 h-3" /> Resample
-            </button>
+            <div className="flex items-center gap-1.5">
+              <MatrixPastePopover mode="pca" onApplyPoints={handleApplyPastedMatrix} />
+              <button
+                type="button"
+                onClick={() => regenerate(preset, corrSlider)}
+                className="inline-flex items-center gap-1 text-[11px] text-cyan-400 hover:text-cyan-300"
+              >
+                <RefreshCw className="w-3 h-3" /> Resample
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-1.5">
@@ -734,6 +789,17 @@ export const PcaLab: React.FC<PcaLabProps> = ({
           Drag any blue dot or click empty space to add &bull; Gold dots = 1D PC₁ projection
         </div>
       </div>
+
+      <DataImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        labTitle="Principal Component Analysis (PCA)"
+        schema="xy"
+        initialDataset={droppedDataset}
+        hasActiveImport={Boolean(activeImportName)}
+        onRestoreSynthetic={() => regenerate(preset, corrSlider)}
+        onApply={handleApplyImport}
+      />
     </div>
   );
 };

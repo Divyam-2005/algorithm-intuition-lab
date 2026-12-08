@@ -8,6 +8,12 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
+import {
+  DataImportModal,
+  SidebarDataImportBar,
+  useLabImportModalState,
+  type DataImportApplyPayload,
+} from '../components/DataImportModal';
 import { compileExpression } from '../engine/mathEngine';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
@@ -282,13 +288,42 @@ export const BiasVarianceLab: React.FC<BiasVarianceLabProps> = ({
 
   const samplesRef = useRef<SamplePt[]>(generateSamples());
   const [dataVer, setDataVer] = useState(1);
+  const {
+    importOpen,
+    setImportOpen,
+    droppedDataset,
+    activeImportName,
+    setActiveImportName,
+    importedCount,
+    setImportedCount,
+  } = useLabImportModalState();
+  const isImportedRef = useRef(false);
 
   const resample = useCallback(() => {
+    isImportedRef.current = false;
+    setActiveImportName(null);
     samplesRef.current = generateSamples();
     setDataVer((v) => v + 1);
-  }, [generateSamples]);
+  }, [generateSamples, setActiveImportName]);
+
+  const handleApplyImport = useCallback(
+    (payload: DataImportApplyPayload) => {
+      const pts = payload.points2D ?? [];
+      if (pts.length < 3) return;
+      isImportedRef.current = true;
+      samplesRef.current = pts.map((p) => ({
+        x: clamp(p.x, -2.3, 2.3),
+        y: clamp(p.y, -4.5, 4.5),
+      }));
+      setActiveImportName(payload.datasetName);
+      setImportedCount(samplesRef.current.length);
+      setDataVer((v) => v + 1);
+    },
+    [setActiveImportName, setImportedCount]
+  );
 
   useEffect(() => {
+    if (isImportedRef.current) return;
     resample();
   }, [target, sampleCount, noise]);
 
@@ -605,6 +640,13 @@ export const BiasVarianceLab: React.FC<BiasVarianceLabProps> = ({
     <div className="flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#090D16]">
       {/* Left Sidebar */}
       <aside className="w-full lg:w-[365px] shrink-0 bg-[#111827] border-b lg:border-b-0 lg:border-r border-[#1F2937] flex flex-col max-h-[46vh] lg:max-h-full overflow-y-auto">
+        <SidebarDataImportBar
+          activeImportName={activeImportName}
+          rowCount={importedCount}
+          onOpenImport={() => setImportOpen(true)}
+          onRestoreSynthetic={resample}
+        />
+
         {/* Ground Truth & Sampling */}
         <div className="p-3.5 border-b border-[#1F2937] space-y-2.5">
           <div className="flex items-center justify-between">
@@ -879,6 +921,17 @@ export const BiasVarianceLab: React.FC<BiasVarianceLabProps> = ({
           Drag points or click to add &bull; High degree increases amber variance fan-out
         </div>
       </div>
+
+      <DataImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        labTitle="Bias-Variance & Regularization"
+        schema="target_xy"
+        initialDataset={droppedDataset}
+        hasActiveImport={Boolean(activeImportName)}
+        onRestoreSynthetic={resample}
+        onApply={handleApplyImport}
+      />
     </div>
   );
 };

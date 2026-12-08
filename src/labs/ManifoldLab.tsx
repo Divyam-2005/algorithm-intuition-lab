@@ -1,6 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, RotateCcw, Sparkles } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
+import {
+  DataImportModal,
+  SidebarDataImportBar,
+  useLabImportModalState,
+  type DataImportApplyPayload,
+} from '../components/DataImportModal';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
@@ -24,13 +30,21 @@ export interface ManifoldLabProps {
 }
 
 interface HighDimPoint {
-  x: number;
-  y: number;
-  z: number;
+  features: number[];
   color: string;
 }
 
 const DEFAULT_VP: Viewport2D = { centerX: 0, centerY: 0, scale: 1 };
+const MANIFOLD_PALETTE = [
+  '#22d3ee',
+  '#fb7185',
+  '#34d399',
+  '#fbbf24',
+  '#a78bfa',
+  '#38bdf8',
+  '#f472b6',
+  '#4ade80',
+];
 
 function hslColor(t: number): string {
   const hue = Math.round(185 + clamp(t, 0, 1) * 165);
@@ -46,9 +60,7 @@ function generateManifold(kind: ManifoldDatasetId): HighDimPoint[] {
       const t = 1.5 * Math.PI * (1 + (2 * i) / N);
       const y = (Math.random() - 0.5) * 4.0;
       pts.push({
-        x: (t * Math.cos(t)) / 5,
-        y: y / 2,
-        z: (t * Math.sin(t)) / 5,
+        features: [(t * Math.cos(t)) / 5, y / 2, (t * Math.sin(t)) / 5],
         color: hslColor(i / N),
       });
     }
@@ -58,9 +70,11 @@ function generateManifold(kind: ManifoldDatasetId): HighDimPoint[] {
       const r = ring === 0 ? 0.55 : ring === 1 ? 1.3 : 2.1;
       const th = (i / (N / 3)) * Math.PI * 2 + Math.random() * 0.15;
       pts.push({
-        x: r * Math.cos(th),
-        y: r * Math.sin(th),
-        z: (ring - 1) * 0.25 + (Math.random() - 0.5) * 0.12,
+        features: [
+          r * Math.cos(th),
+          r * Math.sin(th),
+          (ring - 1) * 0.25 + (Math.random() - 0.5) * 0.12,
+        ],
         color: ring === 0 ? '#22d3ee' : ring === 1 ? '#fbbf24' : '#fb7185',
       });
     }
@@ -72,9 +86,11 @@ function generateManifold(kind: ManifoldDatasetId): HighDimPoint[] {
       const x = cls === 0 ? Math.cos(t) - 0.5 : 1 - Math.cos(t) - 0.5;
       const y = cls === 0 ? Math.sin(t) - 0.25 : 0.5 - Math.sin(t) - 0.25;
       pts.push({
-        x: x * 1.4 + (Math.random() - 0.5) * 0.15,
-        y: y * 1.4 + (Math.random() - 0.5) * 0.15,
-        z: (Math.random() - 0.5) * 0.35,
+        features: [
+          x * 1.4 + (Math.random() - 0.5) * 0.15,
+          y * 1.4 + (Math.random() - 0.5) * 0.15,
+          (Math.random() - 0.5) * 0.35,
+        ],
         color: cls === 0 ? '#22d3ee' : '#fb7185',
       });
     }
@@ -88,9 +104,11 @@ function generateManifold(kind: ManifoldDatasetId): HighDimPoint[] {
     for (let i = 0; i < N; i++) {
       const c = centers[i % 3]!;
       pts.push({
-        x: c[0] + (Math.random() - 0.5) * 0.65,
-        y: c[1] + (Math.random() - 0.5) * 0.65,
-        z: c[2] + (Math.random() - 0.5) * 0.65,
+        features: [
+          c[0] + (Math.random() - 0.5) * 0.65,
+          c[1] + (Math.random() - 0.5) * 0.65,
+          c[2] + (Math.random() - 0.5) * 0.65,
+        ],
         color: c[3],
       });
     }
@@ -100,47 +118,47 @@ function generateManifold(kind: ManifoldDatasetId): HighDimPoint[] {
 
 function computePca2D(pts: HighDimPoint[]): Array<{ x: number; y: number }> {
   const N = pts.length;
-  let mx = 0;
-  let my = 0;
-  let mz = 0;
+  if (N === 0) return [];
+  const dim = pts[0]!.features.length;
+  const mean = new Array<number>(dim).fill(0);
   for (const p of pts) {
-    mx += p.x;
-    my += p.y;
-    mz += p.z;
+    for (let d = 0; d < dim; d++) mean[d]! += p.features[d] ?? 0;
   }
-  mx /= N;
-  my /= N;
-  mz /= N;
+  for (let d = 0; d < dim; d++) mean[d]! /= N;
 
-  // 3x3 covariance
-  const C = [
-    [0, 0, 0],
-    [0, 0, 0],
-    [0, 0, 0],
-  ];
+  // dim x dim covariance
+  const C: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0));
   for (const p of pts) {
-    const v = [p.x - mx, p.y - my, p.z - mz];
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 3; c++) C[r]![c]! += v[r]! * v[c]!;
+    for (let r = 0; r < dim; r++) {
+      const vr = (p.features[r] ?? 0) - mean[r]!;
+      for (let c = r; c < dim; c++) {
+        const vc = (p.features[c] ?? 0) - mean[c]!;
+        C[r]![c]! += vr * vc;
+      }
     }
+  }
+  for (let r = 0; r < dim; r++) {
+    for (let c = 0; c < r; c++) C[r]![c] = C[c]![r]!;
   }
 
   const powerVec = (mat: number[][], orth?: number[]) => {
-    let v = [0.7, 0.5, 0.4];
-    for (let it = 0; it < 25; it++) {
-      const nv = [
-        mat[0]![0]! * v[0]! + mat[0]![1]! * v[1]! + mat[0]![2]! * v[2]!,
-        mat[1]![0]! * v[0]! + mat[1]![1]! * v[1]! + mat[1]![2]! * v[2]!,
-        mat[2]![0]! * v[0]! + mat[2]![1]! * v[1]! + mat[2]![2]! * v[2]!,
-      ];
-      if (orth) {
-        const dot = nv[0]! * orth[0]! + nv[1]! * orth[1]! + nv[2]! * orth[2]!;
-        nv[0]! -= dot * orth[0]!;
-        nv[1]! -= dot * orth[1]!;
-        nv[2]! -= dot * orth[2]!;
+    let v = Array.from({ length: dim }, (_, i) => ((i % 3) + 1) * 0.35);
+    for (let it = 0; it < 28; it++) {
+      const nv = new Array<number>(dim).fill(0);
+      for (let r = 0; r < dim; r++) {
+        let sum = 0;
+        for (let c = 0; c < dim; c++) sum += mat[r]![c]! * v[c]!;
+        nv[r] = sum;
       }
-      const len = Math.hypot(nv[0]!, nv[1]!, nv[2]!) || 1;
-      v = [nv[0]! / len, nv[1]! / len, nv[2]! / len];
+      if (orth) {
+        let dot = 0;
+        for (let r = 0; r < dim; r++) dot += nv[r]! * orth[r]!;
+        for (let r = 0; r < dim; r++) nv[r]! -= dot * orth[r]!;
+      }
+      let lenSq = 0;
+      for (let r = 0; r < dim; r++) lenSq += nv[r]! * nv[r]!;
+      const len = Math.sqrt(lenSq) || 1;
+      v = nv.map((val) => val / len);
     }
     return v;
   };
@@ -149,25 +167,30 @@ function computePca2D(pts: HighDimPoint[]): Array<{ x: number; y: number }> {
   const pc2 = powerVec(C, pc1);
 
   return pts.map((p) => {
-    const dx = p.x - mx;
-    const dy = p.y - my;
-    const dz = p.z - mz;
-    return {
-      x: dx * pc1[0]! + dy * pc1[1]! + dz * pc1[2]!,
-      y: dx * pc2[0]! + dy * pc2[1]! + dz * pc2[2]!,
-    };
+    let x = 0;
+    let y = 0;
+    for (let d = 0; d < dim; d++) {
+      const delta = (p.features[d] ?? 0) - mean[d]!;
+      x += delta * pc1[d]!;
+      y += delta * pc2[d]!;
+    }
+    return { x, y };
   });
 }
 
 function buildPairwiseSqDists(pts: HighDimPoint[]): Float64Array {
   const N = pts.length;
   const D = new Float64Array(N * N);
+  const dim = pts[0]?.features.length ?? 0;
   for (let i = 0; i < N; i++) {
+    const fi = pts[i]!.features;
     for (let j = i + 1; j < N; j++) {
-      const dx = pts[i]!.x - pts[j]!.x;
-      const dy = pts[i]!.y - pts[j]!.y;
-      const dz = pts[i]!.z - pts[j]!.z;
-      const d2 = dx * dx + dy * dy + dz * dz;
+      const fj = pts[j]!.features;
+      let d2 = 0;
+      for (let d = 0; d < dim; d++) {
+        const diff = (fi[d] ?? 0) - (fj[d] ?? 0);
+        d2 += diff * diff;
+      }
       D[i * N + j] = d2;
       D[j * N + i] = d2;
     }
@@ -299,19 +322,38 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
   const umapYRef = useRef<Float64Array>(new Float64Array(0));
   const stepCountRef = useRef(0);
   const [stepUi, setStepUi] = useState(0);
+  const importedHighDimRef = useRef<HighDimPoint[] | null>(null);
+  const [featureDimUi, setFeatureDimUi] = useState(3);
+  const {
+    importOpen,
+    setImportOpen,
+    droppedDataset,
+    activeImportName,
+    setActiveImportName,
+    importedCount,
+    setImportedCount,
+  } = useLabImportModalState();
 
   const initEmbeddings = useCallback(
-    (regenData: boolean) => {
+    (regenData: boolean, clearImport = false) => {
+      if (clearImport) {
+        importedHighDimRef.current = null;
+        setActiveImportName(null);
+        setImportedCount(0);
+      }
       if (regenData || highDimRef.current.length === 0) {
-        const pts = generateManifold(dataset);
+        const pts = importedHighDimRef.current ?? generateManifold(dataset);
         highDimRef.current = pts;
+        setFeatureDimUi(pts[0]?.features.length ?? 3);
         pcaPtsRef.current = computePca2D(pts);
         distSqRef.current = buildPairwiseSqDists(pts);
       }
       const pts = highDimRef.current;
       const N = pts.length;
-      tsnePRef.current = computeTsneP(distSqRef.current, N, perplexity);
-      umapEdgesRef.current = computeUmapEdges(distSqRef.current, N, nNeighbors);
+      const safePerp = Math.min(perplexity, Math.max(2, Math.floor((N - 1) / 3)));
+      const safeK = Math.min(nNeighbors, Math.max(2, N - 1));
+      tsnePRef.current = computeTsneP(distSqRef.current, N, safePerp);
+      umapEdgesRef.current = computeUmapEdges(distSqRef.current, N, safeK);
 
       const tY = new Float64Array(N * 2);
       const uY = new Float64Array(N * 2);
@@ -330,11 +372,34 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
       stepCountRef.current = 0;
       setStepUi(0);
     },
-    [dataset, perplexity, nNeighbors]
+    [dataset, perplexity, nNeighbors, setActiveImportName, setImportedCount]
+  );
+
+  const handleApplyImport = useCallback(
+    (payload: DataImportApplyPayload) => {
+      const man = payload.manifold;
+      if (!man || man.vectors.length < 4) return;
+      const distinct = Array.from(new Set(man.labels));
+      const labelToIdx = new Map(distinct.map((l, idx) => [l, idx]));
+      const pts: HighDimPoint[] = man.vectors.map((vec, i) => {
+        const clsIdx = labelToIdx.get(man.labels[i]!) ?? 0;
+        const color =
+          distinct.length <= 1
+            ? hslColor(i / man.vectors.length)
+            : MANIFOLD_PALETTE[clsIdx % MANIFOLD_PALETTE.length]!;
+        return { features: vec, color };
+      });
+      importedHighDimRef.current = pts;
+      setActiveImportName(`${payload.datasetName} (${man.featureNames.length}D)`);
+      setImportedCount(pts.length);
+      initEmbeddings(true, false);
+    },
+    [initEmbeddings, setActiveImportName, setImportedCount]
   );
 
   useEffect(() => {
-    initEmbeddings(true);
+    if (importedHighDimRef.current) return;
+    initEmbeddings(true, false);
   }, [dataset]);
 
   useEffect(() => {
@@ -592,6 +657,13 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
   return (
     <div className="flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#090D16]">
       <aside className="w-full lg:w-[350px] shrink-0 bg-[#111827] border-b lg:border-b-0 lg:border-r border-[#1F2937] flex flex-col max-h-[46vh] lg:max-h-full overflow-y-auto">
+        <SidebarDataImportBar
+          activeImportName={activeImportName}
+          rowCount={importedCount}
+          onOpenImport={() => setImportOpen(true)}
+          onRestoreSynthetic={() => initEmbeddings(true, true)}
+        />
+
         <IntuitionCard
           bullets={[
             'Compare how linear PCA squashes the Swiss Roll or Concentric Rings while t-SNE & UMAP unwrap them.',
@@ -672,7 +744,7 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
           </div>
 
           <div className="p-2.5 rounded-lg bg-[#0D1320] border border-[#1F2937] flex justify-between text-xs font-mono tabular-nums">
-            <span className="text-slate-400">Optimization Step</span>
+            <span className="text-slate-400">Step ({featureDimUi}D &rarr; 2D)</span>
             <span className="text-cyan-300 font-semibold">{stepUi} / 450</span>
           </div>
         </div>
@@ -726,6 +798,17 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
           </button>
         </div>
       </div>
+
+      <DataImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        labTitle="t-SNE vs. UMAP Manifolds"
+        schema="manifold"
+        initialDataset={droppedDataset}
+        hasActiveImport={Boolean(activeImportName)}
+        onRestoreSynthetic={() => initEmbeddings(true, true)}
+        onApply={handleApplyImport}
+      />
     </div>
   );
 };

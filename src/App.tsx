@@ -32,15 +32,18 @@ import {
   Sparkles,
   Sun,
   TrendingUp,
+  Upload,
   Wand2,
 } from 'lucide-react';
 import { CanvasExportMenu, exportActiveCanvasPng } from './components/CanvasExportMenu';
 import { CommandPalette, type CommandLabItem } from './components/CommandPalette';
+import { DATA_DROP_EVENT, setPendingDroppedDataset } from './components/DataImportModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PinnedChallengePill } from './components/PinnedChallengePill';
 import { StudyHandbookModal } from './components/StudyHandbookModal';
 import { TheoryDrawer, type TheoryDrawerMode } from './components/TheoryDrawer';
 import { useTheme } from './context/ThemeContext';
+import { parseDataText } from './utils/dataImporter';
 import { markLabVisited } from './challenges/challengeBus';
 import { TAB_ID_TO_LAB_NUM } from './challenges/types';
 import type { FpsTarget, TelemetrySnapshot } from './engine/simulationLoop';
@@ -323,6 +326,17 @@ const LabLoadingFallback: React.FC = () => (
   </div>
 );
 
+const DATA_IMPORT_TABS = new Set<TabId>([
+  'classification',
+  'clustering',
+  'pca',
+  'biasvar',
+  'trees',
+  'svm',
+  'roc',
+  'manifold',
+]);
+
 export const App: React.FC = () => {
   const [labState, setLabState] = useState<ShareableLabState>(getInitialLabState);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -331,16 +345,79 @@ export const App: React.FC = () => {
   const [copiedLink, setCopiedLink] = useState(false);
   const { theme, isLight, toggleTheme, zenMode, setZenMode, toggleZenMode } = useTheme();
   const [zenPngSaved, setZenPngSaved] = useState(false);
+  const [fileDropOverlay, setFileDropOverlay] = useState(false);
+  const [dropError, setDropError] = useState<string | null>(null);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [handbookOpen, setHandbookOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<TheoryDrawerMode>('lesson');
   const [pinnedTracker, setPinnedTracker] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
+  const dragDepthRef = useRef(0);
 
   useEffect(() => {
     setLabState((prev) => (prev.theme === theme ? prev : { ...prev, theme }));
   }, [theme]);
+
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) =>
+      Boolean(e.dataTransfer?.types && Array.from(e.dataTransfer.types).includes('Files'));
+
+    const onDragEnter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepthRef.current += 1;
+      setFileDropOverlay(true);
+    };
+    const onDragOver = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    };
+    const onDragLeave = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) setFileDropOverlay(false);
+    };
+    const onDrop = async (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepthRef.current = 0;
+      setFileDropOverlay(false);
+
+      const file = e.dataTransfer?.files?.[0];
+      if (!file) return;
+      if (file.size > 6 * 1024 * 1024) {
+        setDropError('Dropped file exceeds 6 MB client-side safety limit.');
+        window.setTimeout(() => setDropError(null), 4000);
+        return;
+      }
+      try {
+        const text = await file.text();
+        const parsed = parseDataText(text, file.name);
+        if (DATA_IMPORT_TABS.has(labState.tab)) {
+          window.dispatchEvent(new CustomEvent(DATA_DROP_EVENT, { detail: parsed }));
+        } else {
+          setPendingDroppedDataset(parsed);
+          setLabState((prev) => ({ ...prev, tab: 'classification' }));
+        }
+      } catch (err) {
+        setDropError(err instanceof Error ? err.message : 'Unable to parse dropped dataset.');
+        window.setTimeout(() => setDropError(null), 4000);
+      }
+    };
+
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragenter', onDragEnter);
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, [labState.tab]);
 
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot>({
     fps: 144,
@@ -1509,6 +1586,31 @@ export const App: React.FC = () => {
             setLabState((prev) => ({ ...prev, tab, theory: true }));
           }}
         />
+
+        {/* Global Drag-Over Dropzone Highlight */}
+        {fileDropOverlay && (
+          <div className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center bg-[#090D16]/80 backdrop-blur-sm p-6">
+            <div className="max-w-md w-full rounded-2xl border-2 border-dashed border-cyan-400 bg-[#0F1623]/95 p-8 text-center shadow-2xl space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 mx-auto">
+                <Upload className="w-6 h-6" />
+              </div>
+              <div className="text-base font-semibold text-slate-100">
+                Drop CSV, TSV, or JSON Dataset
+              </div>
+              <p className="text-xs text-slate-400">
+                {DATA_IMPORT_TABS.has(labState.tab)
+                  ? `Will open Column Mapper in ${activeTabMeta.title}`
+                  : 'Will auto-open in ML Classification & Kernels for column mapping'}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {dropError && (
+          <div className="fixed top-4 right-4 z-50 px-3.5 py-2 rounded-xl bg-rose-500/20 border border-rose-500/50 text-xs text-rose-200 shadow-xl backdrop-blur-md">
+            {dropError}
+          </div>
+        )}
       </div>
     </ErrorBoundary>
   );

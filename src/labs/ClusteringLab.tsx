@@ -9,6 +9,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { reportLabMetrics } from '../challenges/challengeBus';
+import {
+  DataImportModal,
+  SidebarDataImportBar,
+  useLabImportModalState,
+  type DataImportApplyPayload,
+} from '../components/DataImportModal';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
 import {
@@ -415,8 +421,23 @@ export const ClusteringLab: React.FC<ClusteringLabProps> = ({
     return { delta: maxShift, metric: logLik };
   }, []);
 
+  const {
+    importOpen,
+    setImportOpen,
+    droppedDataset,
+    activeImportName,
+    setActiveImportName,
+    importedCount,
+    setImportedCount,
+  } = useLabImportModalState();
+  const isImportedRef = useRef(false);
+
   const resetClustering = useCallback(
     (regeneratePoints: boolean) => {
+      if (regeneratePoints) {
+        isImportedRef.current = false;
+        setActiveImportName(null);
+      }
       const raw = regeneratePoints
         ? generateClusterPreset(preset)
         : pointsRef.current.map((p) => ({ x: p.x, y: p.y }));
@@ -439,10 +460,41 @@ export const ClusteringLab: React.FC<ClusteringLabProps> = ({
         dataVer: regeneratePoints ? prev.dataVer + 1 : prev.dataVer,
       }));
     },
-    [preset, k, algo, runEStep]
+    [preset, k, algo, runEStep, setActiveImportName]
+  );
+
+  const handleApplyImport = useCallback(
+    (payload: DataImportApplyPayload) => {
+      const raw = payload.points2D ?? [];
+      if (raw.length < 3) return;
+      isImportedRef.current = true;
+      const simplePts = raw.map((p) => ({ x: p.x, y: p.y }));
+      pointsRef.current = simplePts.map((p) => ({
+        x: p.x,
+        y: p.y,
+        assign: 0,
+        resp: Array.from({ length: k }, () => 1 / k),
+      }));
+      compsRef.current = initComponents(simplePts, k);
+      iterRef.current = 0;
+      phaseRef.current = 'E';
+      const m = runEStep(algo, k);
+      offscreenKeyRef.current = '';
+      setActiveImportName(payload.datasetName);
+      setImportedCount(simplePts.length);
+      setStats((prev) => ({
+        iter: 0,
+        nextPhase: 'M',
+        metric: m,
+        converged: false,
+        dataVer: prev.dataVer + 1,
+      }));
+    },
+    [k, algo, runEStep, setActiveImportName, setImportedCount]
   );
 
   useEffect(() => {
+    if (isImportedRef.current) return;
     resetClustering(true);
   }, [preset]);
 
@@ -847,6 +899,13 @@ export const ClusteringLab: React.FC<ClusteringLabProps> = ({
     <div className="flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#090D16]">
       {/* Left Sidebar */}
       <aside className="w-full lg:w-[360px] shrink-0 bg-[#111827] border-b lg:border-b-0 lg:border-r border-[#1F2937] flex flex-col max-h-[46vh] lg:max-h-full overflow-y-auto">
+        <SidebarDataImportBar
+          activeImportName={activeImportName}
+          rowCount={importedCount}
+          onOpenImport={() => setImportOpen(true)}
+          onRestoreSynthetic={() => resetClustering(true)}
+        />
+
         {/* Algorithm & K */}
         <div className="p-3.5 border-b border-[#1F2937] space-y-3">
           <div className="flex items-center justify-between">
@@ -1076,6 +1135,17 @@ export const ClusteringLab: React.FC<ClusteringLabProps> = ({
           Drag crosshair centroids &bull; Click to add points &bull; Space+Drag to pan
         </div>
       </div>
+
+      <DataImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        labTitle="Clustering (K-Means & GMM)"
+        schema="xy"
+        initialDataset={droppedDataset}
+        hasActiveImport={Boolean(activeImportName)}
+        onRestoreSynthetic={() => resetClustering(true)}
+        onApply={handleApplyImport}
+      />
     </div>
   );
 };
