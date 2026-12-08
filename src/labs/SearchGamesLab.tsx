@@ -13,6 +13,7 @@ import {
   Scissors,
   Square,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
   useHiDPICanvas,
@@ -619,6 +620,28 @@ export const SearchGamesLab: React.FC<SearchGamesLabProps> = ({
 
   const curGridFrame = gridFrames[clamp(gridStepIdx, 0, gridFrames.length - 1)]!;
   const curTreeStep = gameSteps[clamp(treeStepIdx, 0, gameSteps.length - 1)]!;
+
+  useEffect(() => {
+    reportLabMetrics(12, {
+      searchMode,
+      gridAlgo,
+      visitedCount: curGridFrame.visited.size,
+      pathCost: curGridFrame.cost,
+      pathFound: curGridFrame.path.length > 0,
+      gameAlgo,
+      prunedCount: curTreeStep.prunedCount,
+      evaluatedCount: curTreeStep.evaluatedCount,
+    });
+  }, [
+    searchMode,
+    gridAlgo,
+    curGridFrame.visited.size,
+    curGridFrame.cost,
+    curGridFrame.path.length,
+    gameAlgo,
+    curTreeStep.prunedCount,
+    curTreeStep.evaluatedCount,
+  ]);
 
   return (
     <div className="flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#090D16]">

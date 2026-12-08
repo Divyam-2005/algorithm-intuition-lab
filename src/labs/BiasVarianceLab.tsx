@@ -7,6 +7,7 @@ import {
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { compileExpression } from '../engine/mathEngine';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
@@ -363,6 +364,18 @@ export const BiasVarianceLab: React.FC<BiasVarianceLabProps> = ({
       trainMse,
     };
   }, [degree, regType, lambda, dataVer, evalTruth]);
+
+  useEffect(() => {
+    reportLabMetrics(7, {
+      degree,
+      regType,
+      lambda,
+      bias2: fitBundle.bias2,
+      variance: fitBundle.variance,
+      trainMse: fitBundle.trainMse,
+      totalMse: fitBundle.totalMse,
+    });
+  }, [degree, regType, lambda, fitBundle.bias2, fitBundle.variance, fitBundle.trainMse, fitBundle.totalMse]);
 
   const handleRender = useCallback(() => {
     const canvas = canvasRef.current;

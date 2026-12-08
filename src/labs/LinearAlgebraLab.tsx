@@ -7,6 +7,7 @@ import {
   RotateCcw,
   Sliders,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
   drawScientificGrid,
@@ -251,6 +252,17 @@ export const LinearAlgebraLab: React.FC<LinearAlgebraProps> = ({
     ];
     return analyzeMatrix(m);
   }, [matrix, morphT]);
+
+  useEffect(() => {
+    reportLabMetrics(3, {
+      det: spectral.det,
+      trace: spectral.trace,
+      isComplex: spectral.isComplex,
+      sigma1: spectral.sigma1,
+      sigma2: spectral.sigma2,
+      isSingular: Math.abs(spectral.det) <= 1e-4,
+    });
+  }, [spectral]);
 
   // Smooth interpolation step
   const handleFixedStep = useCallback((dt: number) => {

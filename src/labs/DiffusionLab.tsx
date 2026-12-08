@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw, RotateCcw, Wand2 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
@@ -340,6 +341,16 @@ export const DiffusionLab: React.FC<DiffusionLabProps> = ({
   const dragRef = useRef(false);
   const lastMouseRef = useRef({ x: 0, y: 0 });
   const ab = alphaBar(stepT);
+
+  useEffect(() => {
+    reportLabMetrics(19, {
+      target,
+      direction,
+      stepT,
+      signalLevel: Math.sqrt(ab),
+      noiseLevel: Math.sqrt(1 - ab),
+    });
+  }, [target, direction, stepT, ab]);
 
   return (
     <div className="flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#090D16]">

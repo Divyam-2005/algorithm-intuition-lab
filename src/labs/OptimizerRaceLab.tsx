@@ -7,6 +7,7 @@ import {
   Sparkles,
   Trophy,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { compileExpression, gradient2D } from '../engine/mathEngine';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
@@ -783,6 +784,20 @@ export const OptimizerRaceLab: React.FC<OptimizerRaceProps> = ({
   }, [leaderboard]);
 
   const anyDiverged = leaderboard.some((s) => enabled[s.id] && s.status === 'diverged');
+
+  useEffect(() => {
+    const adam = leaderboard.find((s) => s.id === 'adam');
+    const sgd = leaderboard.find((s) => s.id === 'sgd');
+    reportLabMetrics(2, {
+      surface,
+      adamLoss: adam?.loss ?? 99,
+      adamSteps: adam?.step ?? 0,
+      sgdLoss: sgd?.loss ?? 99,
+      sgdSteps: sgd?.step ?? 0,
+      lr,
+      anyDiverged,
+    });
+  }, [leaderboard, surface, lr, anyDiverged]);
 
   return (
     <div className="flex flex-col lg:flex-row w-full h-full overflow-hidden bg-[#090D16]">

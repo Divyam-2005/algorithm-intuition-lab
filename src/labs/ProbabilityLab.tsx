@@ -5,6 +5,7 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
   drawScientificGrid,
@@ -327,6 +328,18 @@ export const ProbabilityLab: React.FC<ProbabilityLabProps> = ({
     const postStd = Math.sqrt(postVar);
     return { postMean, postStd, likStd: Math.sqrt(varLik) };
   }, [priorMean, priorStd, dataMean, dataCount]);
+
+  useEffect(() => {
+    reportLabMetrics(10, {
+      mode,
+      dist,
+      integralProb,
+      postMean: bayesParams.postMean,
+      postStd: bayesParams.postStd,
+      cltSampleSize,
+      cltDraws: cltTotalUi,
+    });
+  }, [mode, dist, integralProb, bayesParams.postMean, bayesParams.postStd, cltSampleSize, cltTotalUi]);
 
   const handleRender = useCallback(() => {
     const canvas = canvasRef.current;

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshCw, RotateCcw, Sparkles } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { useHiDPICanvas, useSpacePanKey, useViewportPanZoom, type Viewport2D } from '../utils/canvasViewport';
@@ -565,6 +566,15 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
   });
 
   const lastStepRef = useRef(stepSignal);
+
+  useEffect(() => {
+    reportLabMetrics(16, {
+      dataset,
+      perplexity,
+      nNeighbors,
+      step: stepUi,
+    });
+  }, [dataset, perplexity, nNeighbors, stepUi]);
   useEffect(() => {
     if (stepSignal !== lastStepRef.current) {
       lastStepRef.current = stepSignal;

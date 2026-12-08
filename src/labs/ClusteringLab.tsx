@@ -8,6 +8,7 @@ import {
   StepForward,
   Zap,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
   drawScientificGrid,
@@ -503,6 +504,17 @@ export const ClusteringLab: React.FC<ClusteringLabProps> = ({
     },
     [autoConverging, handleStepE, runMStep, algo, k]
   );
+
+  useEffect(() => {
+    reportLabMetrics(5, {
+      algo,
+      k,
+      iter: stats.iter,
+      metric: stats.metric,
+      converged: stats.converged,
+      pointCount: pointsRef.current.length,
+    });
+  }, [algo, k, stats.iter, stats.metric, stats.converged, stats.dataVer]);
 
   // Elbow plot computation
   const elbowInertias = useMemo(

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Sparkles } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { useHiDPICanvas } from '../utils/canvasViewport';
@@ -187,6 +188,25 @@ export const AttentionLab: React.FC<AttentionLabProps> = ({
     () => computeAttentionMatrix(tokens, head, causalMask, temperature),
     [tokens, head, causalMask, temperature]
   );
+
+  useEffect(() => {
+    const row = attn[clamp(selectedIdx, 0, Math.max(0, attn.length - 1))] ?? [];
+    let maxWeight = 0;
+    let entropy = 0;
+    for (let i = 0; i < row.length; i++) {
+      const w = row[i]!;
+      if (w > maxWeight) maxWeight = w;
+      if (w > 1e-8) entropy -= w * Math.log(w);
+    }
+    reportLabMetrics(18, {
+      head,
+      causalMask,
+      temperature,
+      maxWeight,
+      entropy,
+      selectedToken: tokens[selectedIdx] ?? '',
+    });
+  }, [attn, selectedIdx, head, causalMask, temperature, tokens]);
 
   const pulseRef = useRef(0);
   const handleFixedStep = useCallback((dt: number) => {

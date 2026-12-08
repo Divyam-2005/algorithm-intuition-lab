@@ -16,6 +16,7 @@ import {
   Trash2,
   Waves,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import {
   compileExpression,
   derivative1D,
@@ -1594,6 +1595,16 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
     );
     return Number.isFinite(val) ? val : null;
   }, [mode, showIntegral, compiled.list, params, integralA, integralB]);
+
+  useEffect(() => {
+    reportLabMetrics(1, {
+      mode,
+      integral: liveIntegral ?? 0,
+      integralSpan: Math.abs(integralB - integralA),
+      paramCount: freeParams.length,
+      fourierN,
+    });
+  }, [mode, liveIntegral, integralA, integralB, freeParams.length, fourierN]);
 
   const modeTabs: Array<{ id: GraphMode; label: string; icon: React.ReactNode }> = [
     { id: 'explicit', label: 'Explicit y=f(x)', icon: <Activity className="w-3.5 h-3.5" /> },

@@ -6,6 +6,7 @@ import {
   RefreshCw,
   RotateCcw,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
   drawScientificGrid,
@@ -291,6 +292,17 @@ export const SvmMarginLab: React.FC<SvmMarginLabProps> = ({
     offscreenKeyRef.current = '';
     return solveSvmSMO(pointsRef.current, kernel, costC, gamma);
   }, [kernel, costC, gamma, dataVer]);
+
+  useEffect(() => {
+    reportLabMetrics(9, {
+      kernel,
+      costC,
+      gamma,
+      accuracy: solution.accuracy,
+      svCount: solution.svCount,
+      marginWidth: Number.isFinite(solution.marginWidth) ? solution.marginWidth : 0,
+    });
+  }, [kernel, costC, gamma, solution.accuracy, solution.svCount, solution.marginWidth]);
 
   const evalDecision = useCallback(
     (x: number, y: number): number => {

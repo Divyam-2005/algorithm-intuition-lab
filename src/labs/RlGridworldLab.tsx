@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Square,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
@@ -281,6 +282,64 @@ export const RlGridworldLab: React.FC<RlGridworldLabProps> = ({
     },
     [algo, stepRl]
   );
+
+  useEffect(() => {
+    const Q = qTableRef.current;
+    let goalCount = 0;
+    let hazardCount = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (grid[r]![c] === 'goal') goalCount++;
+        if (grid[r]![c] === 'hazard') hazardCount++;
+      }
+    }
+    // Check if greedy policy from startCell reaches a goal within 32 steps
+    let cr = startCell[0];
+    let cc = startCell[1];
+    let reaches = false;
+    const seen = new Set<string>();
+    for (let s = 0; s < 32; s++) {
+      const k = `${cr},${cc}`;
+      if (seen.has(k)) break;
+      seen.add(k);
+      if (grid[cr]![cc] === 'goal') {
+        reaches = true;
+        break;
+      }
+      if (grid[cr]![cc] === 'hazard' || grid[cr]![cc] === 'wall') break;
+      const idx = (cr * COLS + cc) * 4;
+      let bestA = 0;
+      let bestQ = -Infinity;
+      for (let a = 0; a < 4; a++) {
+        if (Q[idx + a]! > bestQ) {
+          bestQ = Q[idx + a]!;
+          bestA = a;
+        }
+      }
+      if (Math.abs(bestQ) < 1e-6) break;
+      const [dr, dc] = DIRS[bestA]!;
+      const nr = cr + dr;
+      const nc = cc + dc;
+      if (nr < 0 || nr >= ROWS || nc < 0 || nc >= COLS || grid[nr]![nc] === 'wall') break;
+      cr = nr;
+      cc = nc;
+      if (grid[cr]![cc] === 'goal') {
+        reaches = true;
+        break;
+      }
+    }
+
+    reportLabMetrics(20, {
+      algo,
+      episodes: statsUi.episodes,
+      lastReturn: statsUi.lastReturn,
+      slip,
+      gamma,
+      goalCount,
+      hazardCount,
+      policyReachesGoal: reaches,
+    });
+  }, [algo, statsUi.episodes, statsUi.lastReturn, slip, gamma, grid, startCell]);
 
   const handleRender = useCallback(() => {
     const canvas = canvasRef.current;

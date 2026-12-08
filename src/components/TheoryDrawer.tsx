@@ -1,24 +1,41 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   Cpu,
   FlaskConical,
+  HelpCircle,
   Lightbulb,
   Maximize2,
   Minimize2,
+  Pin,
   Play,
   Sigma,
+  Target,
   X,
 } from 'lucide-react';
+import {
+  markChallengeCompleted,
+  useCompletedChallenges,
+  useLabMetrics,
+} from '../challenges/challengeBus';
+import { LAB_CHALLENGES } from '../challenges/challengesData';
+import { TAB_ID_TO_LAB_NUM } from '../challenges/types';
 import type { LabTheory } from '../theory/types';
 import type { TabId } from '../utils/urlState';
 import { MathBlock } from './MathBlock';
 
+export type TheoryDrawerMode = 'lesson' | 'verify';
+
 interface TheoryDrawerProps {
   open: boolean;
   activeTab: TabId;
+  drawerMode: TheoryDrawerMode;
+  onDrawerModeChange: (m: TheoryDrawerMode) => void;
+  pinnedTracker: boolean;
+  onTogglePinTracker: () => void;
   onClose: () => void;
   onTryInCanvas?: () => void;
 }
@@ -41,12 +58,47 @@ let katexCssLoaded = false;
 export const TheoryDrawer: React.FC<TheoryDrawerProps> = ({
   open,
   activeTab,
+  drawerMode,
+  onDrawerModeChange,
+  pinnedTracker,
+  onTogglePinTracker,
   onClose,
   onTryInCanvas,
 }) => {
   const [wideMode, setWideMode] = useState(false);
   const [theory, setTheory] = useState<LabTheory | null>(null);
   const [loading, setLoading] = useState(false);
+  const [openHints, setOpenHints] = useState<Record<string, boolean>>({});
+
+  const labId = TAB_ID_TO_LAB_NUM[activeTab];
+  const metrics = useLabMetrics(labId);
+  const completedMap = useCompletedChallenges();
+
+  const labChallenges = useMemo(
+    () => LAB_CHALLENGES.filter((c) => c.labId === labId),
+    [labId]
+  );
+
+  const evaluations = useMemo(
+    () =>
+      labChallenges.map((ch) => ({
+        challenge: ch,
+        res: ch.evaluate(metrics),
+      })),
+    [labChallenges, metrics]
+  );
+
+  useEffect(() => {
+    for (const { challenge, res } of evaluations) {
+      if (res.passed && completedMap[challenge.id] === undefined) {
+        markChallengeCompleted(challenge.id);
+      }
+    }
+  }, [evaluations, completedMap]);
+
+  const completedCount = evaluations.filter(
+    (e) => e.res.passed || completedMap[e.challenge.id] !== undefined
+  ).length;
 
   useEffect(() => {
     if (!open) return;
@@ -96,54 +148,209 @@ export const TheoryDrawer: React.FC<TheoryDrawerProps> = ({
       className={`fixed inset-y-0 right-0 z-40 w-full sm:w-[460px] lg:static lg:z-auto ${widthClass} shrink-0 bg-[#0D1320] border-l border-[#1F2937] flex flex-col h-full shadow-2xl transition-all duration-200`}
     >
       {/* Drawer Header */}
-      <div className="shrink-0 px-4 py-3 bg-[#111827] border-b border-[#1F2937] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="p-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/35 text-cyan-300">
-            <BookOpen className="w-4 h-4" />
+      <div className="shrink-0 px-4 py-3 bg-[#111827] border-b border-[#1F2937] space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="p-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/35 text-cyan-300">
+              <BookOpen className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-white truncate">
+                Theory &amp; Interactive Challenges
+              </div>
+              <div className="text-[10px] text-slate-400 truncate">
+                {theory ? theory.category : 'Loading module...'}
+              </div>
+            </div>
           </div>
-          <div className="min-w-0">
-            <div className="text-xs font-bold text-white truncate">
-              Theory &amp; Mathematical Foundations
-            </div>
-            <div className="text-[10px] text-slate-400 truncate">
-              {theory ? theory.category : 'Loading module...'}
-            </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onTogglePinTracker}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] border transition-colors ${
+                pinnedTracker
+                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/45'
+                  : 'text-slate-300 hover:bg-[#192338] border-[#263246]'
+              }`}
+              title="Pin floating challenge tracker when drawer is closed"
+            >
+              <Pin className="w-3 h-3" />
+              <span className="hidden sm:inline">Pin Tracker</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setWideMode((w) => !w)}
+              className="hidden lg:inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-slate-300 hover:bg-[#192338] border border-[#263246]"
+              title={wideMode ? 'Docked Split-View (420px)' : 'Wide Reading Mode (680px)'}
+            >
+              {wideMode ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>420px</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>680px</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-[#192338]"
+              title="Close Drawer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-1">
+        {/* Segmented Switch: Lesson & Math | Try & Verify (X/2) */}
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#090D16] border border-[#1F2937]">
           <button
             type="button"
-            onClick={() => setWideMode((w) => !w)}
-            className="hidden lg:inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-slate-300 hover:bg-[#192338] border border-[#263246]"
-            title={wideMode ? 'Docked Split-View (420px)' : 'Wide Reading Mode (680px)'}
+            onClick={() => onDrawerModeChange('lesson')}
+            className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              drawerMode === 'lesson'
+                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/45'
+                : 'text-slate-400 hover:text-slate-200 border border-transparent'
+            }`}
           >
-            {wideMode ? (
-              <>
-                <Minimize2 className="w-3.5 h-3.5 text-cyan-400" />
-                <span>420px</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
-                <span>680px</span>
-              </>
-            )}
+            <BookOpen className="w-3.5 h-3.5" />
+            Lesson &amp; Math
           </button>
           <button
             type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-[#192338]"
-            title="Close Theory Drawer"
+            onClick={() => onDrawerModeChange('verify')}
+            className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+              drawerMode === 'verify'
+                ? 'bg-amber-500/20 text-amber-200 border border-amber-500/45'
+                : 'text-slate-400 hover:text-slate-200 border border-transparent'
+            }`}
           >
-            <X className="w-4 h-4" />
+            <Target className="w-3.5 h-3.5" />
+            Try &amp; Verify ({completedCount}/{labChallenges.length})
           </button>
         </div>
       </div>
 
       {/* Drawer Content */}
       <div className="flex-1 overflow-y-auto p-4 space-y-5">
-        {loading ? (
+        {drawerMode === 'verify' ? (
+          <div className="space-y-4">
+            <div className="pb-2 border-b border-[#1F2937]">
+              <h2 className="text-sm font-bold text-white">
+                {theory ? theory.title : `Lab ${labId} Challenges`}
+              </h2>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Adjust controls directly on the canvas—objectives verify automatically in real time.
+              </p>
+            </div>
+
+            {evaluations.map(({ challenge, res }) => {
+              const isDone = res.passed || completedMap[challenge.id] !== undefined;
+              const diffColor =
+                challenge.difficulty === 'Beginner'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                  : challenge.difficulty === 'Intermediate'
+                  ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                  : 'bg-rose-500/15 text-rose-300 border-rose-500/35';
+              const hintOpen = Boolean(openHints[challenge.id]);
+
+              return (
+                <div
+                  key={challenge.id}
+                  className={`rounded-xl border p-3.5 space-y-2.5 transition-all duration-300 ${
+                    res.passed
+                      ? 'bg-emerald-500/10 border-emerald-500/50 shadow-lg shadow-emerald-950/30'
+                      : isDone
+                      ? 'bg-[#111827] border-emerald-500/35'
+                      : 'bg-[#111827] border-[#1F2937]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${diffColor}`}
+                        >
+                          {challenge.difficulty}
+                        </span>
+                        {isDone && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/45 text-[10px] font-semibold text-emerald-200 animate-pulse">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Verified
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-xs font-bold text-white">{challenge.title}</h3>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-slate-300 leading-relaxed">{challenge.objective}</p>
+
+                  {/* Live Progress Bar */}
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[10px] font-mono tabular-nums">
+                      <span className="text-slate-400">Progress</span>
+                      <span className={res.passed ? 'text-emerald-300 font-bold' : 'text-cyan-300'}>
+                        {res.progress}%
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-[#090D16] border border-[#1F2937] overflow-hidden">
+                      <div
+                        className={`h-full transition-all duration-200 ${
+                          res.passed
+                            ? 'bg-gradient-to-r from-emerald-500 to-cyan-400'
+                            : 'bg-gradient-to-r from-cyan-500 to-sky-400'
+                        }`}
+                        style={{ width: `${res.progress}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Readout vs Target */}
+                  <div className="grid grid-cols-1 gap-1 p-2 rounded-lg bg-[#090D16] border border-[#1F2937] font-mono text-[11px] tabular-nums">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500">Live:</span>
+                      <span className="text-cyan-200 truncate">{res.currentReadout}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500">Target:</span>
+                      <span className="text-amber-300 truncate">{challenge.targetLabel}</span>
+                    </div>
+                  </div>
+
+                  {/* Collapsible Hint */}
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenHints((prev) => ({ ...prev, [challenge.id]: !hintOpen }))
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-cyan-300 transition-colors"
+                    >
+                      <HelpCircle className="w-3 h-3" />
+                      <span>{hintOpen ? 'Hide Hint' : 'Show Hint'}</span>
+                      <ChevronDown
+                        className={`w-3 h-3 transition-transform ${hintOpen ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                    {hintOpen && (
+                      <p className="mt-1.5 text-[11px] text-slate-300 bg-[#090D16] border border-[#1F2937] rounded-lg p-2 leading-relaxed">
+                        {challenge.hint}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : loading ? (
           <div className="py-12 flex items-center justify-center text-xs font-mono text-slate-400 gap-2">
             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
             Loading KaTeX &amp; theory module...

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { BarChart2, RotateCcw } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { useHiDPICanvas } from '../utils/canvasViewport';
@@ -123,6 +124,21 @@ export const RocMetricsLab: React.FC<RocMetricsLabProps> = ({
     }
     return { rocPts, prPts, rocAuc, prAuc };
   }, [evalMetricsAt]);
+
+  useEffect(() => {
+    reportLabMetrics(15, {
+      threshold,
+      separation,
+      posRatio,
+      tpr: currentMetrics.tpr,
+      fpr: currentMetrics.fpr,
+      precision: currentMetrics.precision,
+      recall: currentMetrics.recall,
+      f1: currentMetrics.f1,
+      rocAuc: curves.rocAuc,
+      prAuc: curves.prAuc,
+    });
+  }, [threshold, separation, posRatio, currentMetrics, curves.rocAuc, curves.prAuc]);
 
   const handleRender = useCallback(() => {
     const canvas = canvasRef.current;

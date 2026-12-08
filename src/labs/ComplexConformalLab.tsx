@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Compass, RotateCcw } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
@@ -104,6 +105,16 @@ export const ComplexConformalLab: React.FC<ComplexConformalLabProps> = ({
     const wTheta = Number.isFinite(w.u) && Number.isFinite(w.v) ? Math.atan2(w.v, w.u) : NaN;
     return { r, theta, u: w.u, v: w.v, wr, wTheta };
   }, [zx, zy, mapId]);
+
+  useEffect(() => {
+    reportLabMetrics(13, {
+      mapId,
+      zMod: zPolar.r,
+      zArgDeg: (zPolar.theta * 180) / Math.PI,
+      wMod: Number.isFinite(zPolar.wr) ? zPolar.wr : 0,
+      wArgDeg: Number.isFinite(zPolar.wTheta) ? (zPolar.wTheta * 180) / Math.PI : 0,
+    });
+  }, [mapId, zPolar]);
 
   const handleRender = useCallback(() => {
     const canvas = canvasRef.current;

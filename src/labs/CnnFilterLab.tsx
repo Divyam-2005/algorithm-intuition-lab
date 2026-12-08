@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Brush, Eraser, Eye, Move, RotateCcw, Trash2 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
@@ -208,6 +209,19 @@ export const CnnFilterLab: React.FC<CnnFilterLabProps> = ({
 
     return { padSize, padded, outSize, fmap, poolSize, pooled, minVal, maxVal };
   }, [padding, stride, activeWeights, useRelu, poolMode, imgVer]);
+
+  useEffect(() => {
+    reportLabMetrics(17, {
+      kernelId,
+      stride,
+      padding,
+      useRelu,
+      poolMode,
+      outSize: convResult.outSize,
+      poolSize: convResult.poolSize,
+      maxFeatureVal: Number.isFinite(convResult.maxVal) ? convResult.maxVal : 0,
+    });
+  }, [kernelId, stride, padding, useRelu, poolMode, convResult.outSize, convResult.poolSize, convResult.maxVal]);
 
   const accumRef = useRef(0);
   const handleFixedStep = useCallback(

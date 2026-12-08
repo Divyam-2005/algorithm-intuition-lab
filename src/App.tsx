@@ -32,8 +32,11 @@ import {
 } from 'lucide-react';
 import { CommandPalette, type CommandLabItem } from './components/CommandPalette';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { PinnedChallengePill } from './components/PinnedChallengePill';
 import { StudyHandbookModal } from './components/StudyHandbookModal';
-import { TheoryDrawer } from './components/TheoryDrawer';
+import { TheoryDrawer, type TheoryDrawerMode } from './components/TheoryDrawer';
+import { markLabVisited } from './challenges/challengeBus';
+import { TAB_ID_TO_LAB_NUM } from './challenges/types';
 import type { FpsTarget, TelemetrySnapshot } from './engine/simulationLoop';
 import {
   DEFAULT_SHAREABLE_STATE,
@@ -323,6 +326,8 @@ export const App: React.FC = () => {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [handbookOpen, setHandbookOpen] = useState(false);
+  const [drawerMode, setDrawerMode] = useState<TheoryDrawerMode>('lesson');
+  const [pinnedTracker, setPinnedTracker] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
 
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot>({
@@ -353,6 +358,7 @@ export const App: React.FC = () => {
     document.title = active
       ? `${active.title} — Algorithm Intuition Lab`
       : 'Algorithm Intuition Lab';
+    markLabVisited(TAB_ID_TO_LAB_NUM[labState.tab]);
   }, [labState.tab]);
 
   useEffect(() => {
@@ -848,7 +854,7 @@ export const App: React.FC = () => {
 
         {/* Active Lab Viewport + Dockable Theory Drawer */}
         <div className="flex-1 min-h-0 flex overflow-hidden">
-          <main className="flex-1 min-w-0 min-h-0 overflow-hidden">
+          <main className="relative flex-1 min-w-0 min-h-0 overflow-hidden">
           <ErrorBoundary
             key={labState.tab}
             scopeName={activeTabMeta.title}
@@ -1301,11 +1307,24 @@ export const App: React.FC = () => {
               )}
             </Suspense>
           </ErrorBoundary>
+          <PinnedChallengePill
+            activeTab={labState.tab}
+            visible={pinnedTracker && !labState.theory}
+            onOpenVerify={() => {
+              setDrawerMode('verify');
+              setLabState((prev) => ({ ...prev, theory: true }));
+            }}
+            onUnpin={() => setPinnedTracker(false)}
+          />
           </main>
 
           <TheoryDrawer
             open={labState.theory}
             activeTab={labState.tab}
+            drawerMode={drawerMode}
+            onDrawerModeChange={setDrawerMode}
+            pinnedTracker={pinnedTracker}
+            onTogglePinTracker={() => setPinnedTracker((p) => !p)}
             onClose={() => setLabState((prev) => ({ ...prev, theory: false }))}
             onTryInCanvas={() => setIsPlaying(true)}
           />
@@ -1329,9 +1348,10 @@ export const App: React.FC = () => {
           open={handbookOpen}
           onClose={() => setHandbookOpen(false)}
           activeTab={labState.tab}
-          onOpenLabWithTheory={(tab) =>
-            setLabState((prev) => ({ ...prev, tab, theory: true }))
-          }
+          onOpenLabWithTheory={(tab, mode = 'lesson') => {
+            setDrawerMode(mode);
+            setLabState((prev) => ({ ...prev, tab, theory: true }));
+          }}
         />
       </div>
     </ErrorBoundary>

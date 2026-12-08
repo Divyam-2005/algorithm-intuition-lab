@@ -7,6 +7,7 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
   drawScientificGrid,
@@ -447,6 +448,18 @@ export const TreesEnsemblesLab: React.FC<TreesEnsemblesLabProps> = ({
       rootEntropy,
     };
   }, [mode, maxDepth, treeCount, criterion, dataVer]);
+
+  useEffect(() => {
+    reportLabMetrics(8, {
+      mode,
+      dataset,
+      maxDepth,
+      treeCount,
+      accuracy: ensemble.accuracy,
+      nodeCount: ensemble.nodeCount,
+      rootGini: ensemble.rootGini,
+    });
+  }, [mode, dataset, maxDepth, treeCount, ensemble.accuracy, ensemble.nodeCount, ensemble.rootGini]);
 
   const predictProb = useCallback(
     (x: number, y: number): number => {

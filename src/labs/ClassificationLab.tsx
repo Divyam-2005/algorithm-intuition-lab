@@ -9,6 +9,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
   drawScientificGrid,
@@ -608,6 +609,18 @@ export const ClassificationLab: React.FC<ClassificationLabProps> = ({
     },
     [stepTraining, computeAccuracies]
   );
+
+  useEffect(() => {
+    reportLabMetrics(4, {
+      model,
+      dataset,
+      trainAcc: metrics.trainAcc,
+      valAcc: metrics.valAcc,
+      overfittingGap: metrics.trainAcc - metrics.valAcc,
+      epoch: metrics.epoch,
+      diverged: metrics.diverged,
+    });
+  }, [model, dataset, metrics.trainAcc, metrics.valAcc, metrics.epoch, metrics.diverged]);
 
   // Render accuracy history sparkline
   useEffect(() => {

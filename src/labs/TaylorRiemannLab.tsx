@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Sigma } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { simpsonIntegral } from '../engine/mathEngine';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
@@ -177,6 +178,19 @@ export const TaylorRiemannLab: React.FC<TaylorRiemannLabProps> = ({
     const err = Number.isFinite(approx) && Number.isFinite(exact) ? Math.abs(approx - exact) : NaN;
     return { approx, exact, err };
   }, [fnId, boundA, boundB, integMethod, panels]);
+
+  useEffect(() => {
+    const rad = convergenceRadius(fnId, center);
+    reportLabMetrics(14, {
+      fnId,
+      degree,
+      center,
+      panels,
+      integMethod,
+      absError: Number.isFinite(integStats.err) ? integStats.err : 99,
+      radius: rad,
+    });
+  }, [fnId, degree, center, panels, integMethod, integStats.err]);
 
   const handleRender = useCallback(() => {
     const canvas = canvasRef.current;

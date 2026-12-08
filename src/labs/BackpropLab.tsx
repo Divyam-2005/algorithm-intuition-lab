@@ -5,6 +5,7 @@ import {
   RefreshCw,
   RotateCcw,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
   useHiDPICanvas,
@@ -213,6 +214,18 @@ export const BackpropLab: React.FC<BackpropLabProps> = ({
     () => runForwardBackward(netRef.current, activation, 0.85, -0.65, 1),
     [layers, activation, initScale, seedTick]
   );
+
+  useEffect(() => {
+    reportLabMetrics(11, {
+      layers,
+      activation,
+      initScale,
+      gradNorm1: flowSnap.layerGradNorms[0] ?? 0,
+      maxGradNorm: Math.max(...flowSnap.layerGradNorms),
+      status: flowSnap.status,
+      loss: flowSnap.loss,
+    });
+  }, [layers, activation, initScale, flowSnap]);
 
   // Pulse phase [0..2): [0..1) = Forward cyan pulse, [1..2) = Backward rose/amber gradient pulse
   const pulseRef = useRef(0);

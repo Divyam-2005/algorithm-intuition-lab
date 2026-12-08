@@ -7,6 +7,7 @@ import {
   RotateCcw,
   ScatterChart,
 } from 'lucide-react';
+import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import {
   drawScientificGrid,
@@ -284,6 +285,16 @@ export const PcaLab: React.FC<PcaLabProps> = ({
   }, [resetSignal, preset, regenerate, resetView]);
 
   const pcaStats = useMemo(() => computePca(pointsRef.current), [dataVer]);
+
+  useEffect(() => {
+    reportLabMetrics(6, {
+      varRatio1: pcaStats.varRatio1,
+      varRatio2: pcaStats.varRatio2,
+      reconMse: pcaStats.reconMse,
+      lambda1: pcaStats.lambda1,
+      pointCount: pointsRef.current.length,
+    });
+  }, [pcaStats]);
 
   const handleRender = useCallback(() => {
     const canvas = canvasRef.current;
