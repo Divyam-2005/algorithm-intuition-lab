@@ -100,6 +100,7 @@ export interface ShareableLabState {
   tab: TabId;
   fps: FpsTarget;
   speed: number;
+  theory: boolean;
   // Tab 1
   gMode: GraphMode;
   gEq: string;
@@ -289,6 +290,7 @@ export const DEFAULT_SHAREABLE_STATE: ShareableLabState = {
   tab: 'graph',
   fps: 'auto',
   speed: 1.0,
+  theory: false,
   gMode: 'explicit',
   gEq: 'y = a * exp(-b * abs(x)) * cos(w * x + phi)',
   gEq2: 'y = a * exp(-b * abs(x))',
@@ -616,6 +618,7 @@ export function decodeUrlState(search: string): Partial<ShareableLabState> {
     if (params.has('rlg')) out.rlGamma = parseBoundedNum(params.get('rlg'), DEFAULT_SHAREABLE_STATE.rlGamma, 0.5, 0.99);
     if (params.has('rle')) out.rlEpsilon = parseBoundedNum(params.get('rle'), DEFAULT_SHAREABLE_STATE.rlEpsilon, 0, 1.0);
     if (params.has('rls')) out.rlSlip = parseBoundedNum(params.get('rls'), DEFAULT_SHAREABLE_STATE.rlSlip, 0, 0.4);
+    if (params.has('theory')) out.theory = params.get('theory') === '1';
 
     return out;
   } catch {
@@ -628,6 +631,7 @@ export function encodeUrlState(state: ShareableLabState): string {
   params.set('tab', state.tab);
   params.set('fps', state.fps);
   params.set('spd', state.speed.toFixed(2));
+  if (state.theory) params.set('theory', '1');
 
   if (state.tab === 'graph') {
     params.set('gm', state.gMode);

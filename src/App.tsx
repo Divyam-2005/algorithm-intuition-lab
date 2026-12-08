@@ -2,6 +2,8 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useStat
 import {
   Activity,
   BarChart2,
+  BookMarked,
+  BookOpen,
   Bot,
   Box,
   Check,
@@ -30,6 +32,8 @@ import {
 } from 'lucide-react';
 import { CommandPalette, type CommandLabItem } from './components/CommandPalette';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { StudyHandbookModal } from './components/StudyHandbookModal';
+import { TheoryDrawer } from './components/TheoryDrawer';
 import type { FpsTarget, TelemetrySnapshot } from './engine/simulationLoop';
 import {
   DEFAULT_SHAREABLE_STATE,
@@ -318,6 +322,7 @@ export const App: React.FC = () => {
   const [copiedLink, setCopiedLink] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [handbookOpen, setHandbookOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
 
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot>({
@@ -722,6 +727,34 @@ export const App: React.FC = () => {
                 </span>
               </div>
 
+              {/* Study Handbook Button */}
+              <button
+                type="button"
+                onClick={() => setHandbookOpen(true)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#090D16] hover:bg-[#151E2E] text-slate-200 border border-[#263246] text-xs font-medium transition-colors"
+                title="Open 20-Chapter Study Handbook"
+              >
+                <BookMarked className="w-3.5 h-3.5 text-cyan-400" />
+                <span className="hidden sm:inline">Handbook</span>
+              </button>
+
+              {/* Theory & Math Toggle Button */}
+              <button
+                type="button"
+                onClick={() =>
+                  setLabState((prev) => ({ ...prev, theory: !prev.theory }))
+                }
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                  labState.theory
+                    ? 'bg-amber-500/20 text-amber-200 border-amber-500/50'
+                    : 'bg-[#090D16] hover:bg-[#151E2E] text-slate-200 border-[#263246]'
+                }`}
+                title="Toggle Theory & KaTeX Math Drawer"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden sm:inline">Theory &amp; Math</span>
+              </button>
+
               {/* Shareable Link Button */}
               <button
                 type="button"
@@ -813,8 +846,9 @@ export const App: React.FC = () => {
           </nav>
         </header>
 
-        {/* Active Lab Viewport */}
-        <main className="flex-1 min-h-0 overflow-hidden">
+        {/* Active Lab Viewport + Dockable Theory Drawer */}
+        <div className="flex-1 min-h-0 flex overflow-hidden">
+          <main className="flex-1 min-w-0 min-h-0 overflow-hidden">
           <ErrorBoundary
             key={labState.tab}
             scopeName={activeTabMeta.title}
@@ -1267,14 +1301,37 @@ export const App: React.FC = () => {
               )}
             </Suspense>
           </ErrorBoundary>
-        </main>
+          </main>
+
+          <TheoryDrawer
+            open={labState.theory}
+            activeTab={labState.tab}
+            onClose={() => setLabState((prev) => ({ ...prev, theory: false }))}
+            onTryInCanvas={() => setIsPlaying(true)}
+          />
+        </div>
 
         <CommandPalette
           open={paletteOpen}
           onClose={() => setPaletteOpen(false)}
           items={commandItems}
           activeTab={labState.tab}
-          onSelect={(tab) => setLabState((prev) => ({ ...prev, tab }))}
+          onSelect={(tab, openTheory) =>
+            setLabState((prev) => ({
+              ...prev,
+              tab,
+              theory: openTheory ? true : prev.theory,
+            }))
+          }
+        />
+
+        <StudyHandbookModal
+          open={handbookOpen}
+          onClose={() => setHandbookOpen(false)}
+          activeTab={labState.tab}
+          onOpenLabWithTheory={(tab) =>
+            setLabState((prev) => ({ ...prev, tab, theory: true }))
+          }
         />
       </div>
     </ErrorBoundary>

@@ -4,7 +4,8 @@ A zero-backend, adaptive 144Hz+ interactive Mathematics, Machine Learning, Proba
 
 ## Core Architecture
 - **Adaptive Refresh-Rate & Eco Engine (`30 FPS Eco` to `240Hz+`):** Decoupled fixed-timestep simulation (`useSimulationLoop`) with `30 FPS (Eco)`, `Auto (Native Hz)`, `60 FPS`, `120 FPS`, `144 FPS`, and `Uncapped` targets, DPR capped at `1.5`, offscreen heatmap caching, and automatic `rAF` idle sleep when paused.
-- **Lazy Loading & `Ctrl + K` Command Palette:** All 20 labs are code-split via `React.lazy` and searchable by name, category, or math/ML keyword.
+- **Lazy Loading & `Ctrl + K` Command Palette:** All 20 labs are code-split via `React.lazy` and searchable by name, category, math keyword, equation, or pitfall.
+- **Theory & Math Drawer + 20-Chapter Study Handbook:** Click `Theory & Math` (`&theory=1` shareable in URLs) for lazy-loaded KaTeX derivations, symbol breakdowns, complexity analysis, guided canvas experiments, and pitfalls; click `Handbook` to browse all 20 chapters in one searchable index.
 - **Safe Universal Math Engine:** Zero-dependency recursive-descent tokenizer and AST compiler (`mathEngine.ts`) with implicit multiplication, numerical derivatives, gradients, Jacobians, Simpson integration, and automatic free-parameter detection.
 - **Shareable Experiment URLs:** Every tab's equations, hyperparameters, and active mode serialize safely into URL query parameters with strict validation and clamping.
 
