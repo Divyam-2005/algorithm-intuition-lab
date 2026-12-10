@@ -9,6 +9,7 @@ import {
   Camera,
   Check,
   ChevronDown,
+  Code2,
   Compass,
   Cpu,
   Dice5,
@@ -36,10 +37,13 @@ import {
   TrendingUp,
   Upload,
   Wand2,
+  Wifi,
   X,
 } from 'lucide-react';
+import { Analytics } from '@vercel/analytics/react';
 import { CanvasExportMenu, exportActiveCanvasPng } from './components/CanvasExportMenu';
 import { CommandPalette, type CommandLabItem } from './components/CommandPalette';
+import { PythonCodeModal } from './components/PythonCodeModal';
 import { DATA_DROP_EVENT, setPendingDroppedDataset } from './components/DataImportModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PinnedChallengePill } from './components/PinnedChallengePill';
@@ -361,8 +365,17 @@ export const App: React.FC = () => {
   const [drawerMode, setDrawerMode] = useState<TheoryDrawerMode>('lesson');
   const [pinnedTracker, setPinnedTracker] = useState(false);
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return (
+      (window as Window & { __deferredInstallPrompt?: BeforeInstallPromptEvent | null })
+        .__deferredInstallPrompt ?? null
+    );
+  });
   const [installDismissed, setInstallDismissed] = useState(false);
+  const [pythonOpen, setPythonOpen] = useState(false);
+  const pwaSwSupported =
+    typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
   const navRef = useRef<HTMLElement | null>(null);
   const dragDepthRef = useRef(0);
 
@@ -382,15 +395,30 @@ export const App: React.FC = () => {
   }, [labState.theory]);
 
   useEffect(() => {
+    const win = window as Window & { __deferredInstallPrompt?: BeforeInstallPromptEvent | null };
+    if (win.__deferredInstallPrompt) {
+      setInstallPrompt(win.__deferredInstallPrompt);
+    }
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
+      win.__deferredInstallPrompt = e as BeforeInstallPromptEvent;
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
-    const onInstalled = () => setInstallPrompt(null);
+    const onBufferedInstall = () => {
+      if (win.__deferredInstallPrompt) {
+        setInstallPrompt(win.__deferredInstallPrompt);
+      }
+    };
+    const onInstalled = () => {
+      win.__deferredInstallPrompt = null;
+      setInstallPrompt(null);
+    };
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('pwa-install-available', onBufferedInstall);
     window.addEventListener('appinstalled', onInstalled);
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('pwa-install-available', onBufferedInstall);
       window.removeEventListener('appinstalled', onInstalled);
     };
   }, []);
@@ -401,6 +429,7 @@ export const App: React.FC = () => {
       await installPrompt.prompt();
       const choice = await installPrompt.userChoice;
       if (choice.outcome === 'accepted') {
+        (window as Window & { __deferredInstallPrompt?: BeforeInstallPromptEvent | null }).__deferredInstallPrompt = null;
         setInstallPrompt(null);
       }
     } catch {
@@ -744,6 +773,7 @@ export const App: React.FC = () => {
   }, []);
 
   const activeTabMeta = ALL_TABS.find((t) => t.id === labState.tab)!;
+  const activeLabNumber = Number(activeTabMeta.shortLabel.split('.')[0] ?? '1') || 1;
 
   return (
     <ErrorBoundary scopeName="Algorithm Intuition Lab" onReset={handleResetActiveLab}>
@@ -781,6 +811,15 @@ export const App: React.FC = () => {
               >
                 <Search className="w-3.5 h-3.5 text-cyan-400" />
                 <span>Labs</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPythonOpen(true)}
+                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#090D16] border border-[#1F2937] text-xs font-medium text-amber-300 hover:border-amber-500/40"
+                title="Export to Python"
+              >
+                <Code2 className="w-3.5 h-3.5" />
               </button>
 
               {installPrompt && !installDismissed && (
@@ -1035,8 +1074,19 @@ export const App: React.FC = () => {
               {/* Canvas Export Dropdown (PNG Snapshot + 5s/10s WebM Clip) */}
               <CanvasExportMenu labTitle={activeTabMeta.title} />
 
-              {/* Install Offline App Button (when beforeinstallprompt is available) */}
-              {installPrompt && !installDismissed && (
+              {/* Export to Python Code Sync */}
+              <button
+                type="button"
+                onClick={() => setPythonOpen(true)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-medium text-amber-200 transition-colors"
+                title="View & download live-synced Python code for the current lab"
+              >
+                <Code2 className="w-3.5 h-3.5 text-amber-300" />
+                <span className="hidden lg:inline">Python</span>
+              </button>
+
+              {/* Install Offline App Button or Cross-Browser Offline Ready Pill */}
+              {installPrompt && !installDismissed ? (
                 <div className="inline-flex items-center rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200 overflow-hidden">
                   <button
                     type="button"
@@ -1058,6 +1108,28 @@ export const App: React.FC = () => {
                     <X className="w-3 h-3" />
                   </button>
                 </div>
+              ) : (
+                !installDismissed &&
+                pwaSwSupported && (
+                  <div
+                    className="inline-flex items-center rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 overflow-hidden"
+                    title="Offline cache active — install via Browser Menu → Install / Add to Desktop"
+                  >
+                    <span className="inline-flex items-center gap-1.5 px-2 py-1.5 font-medium">
+                      <Wifi className="w-3.5 h-3.5 text-emerald-400" />
+                      <span className="hidden xl:inline">Offline Ready</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setInstallDismissed(true)}
+                      className="px-1.5 py-1.5 hover:bg-emerald-500/20 text-emerald-300/70 hover:text-emerald-100 border-l border-emerald-500/25"
+                      title="Dismiss offline badge"
+                      aria-label="Dismiss offline badge"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                )
               )}
 
               {/* Shareable Link Button */}
@@ -1789,6 +1861,15 @@ export const App: React.FC = () => {
             setLabState((prev) => ({ ...prev, tab, theory: true }));
           }}
         />
+
+        <PythonCodeModal
+          open={pythonOpen}
+          onClose={() => setPythonOpen(false)}
+          labId={activeLabNumber}
+          labTitle={activeTabMeta.title}
+        />
+
+        <Analytics />
 
         {/* Global Drag-Over Dropzone Highlight */}
         {fileDropOverlay && (

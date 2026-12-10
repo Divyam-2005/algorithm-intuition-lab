@@ -6,9 +6,44 @@
     <meta name="theme-color" content="#0f172a" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-    <link rel="apple-touch-icon" href="./icon.svg" />
+    <meta
+      name="description"
+      content="Interactive 144Hz+ Mathematics, Machine Learning, and Deep Learning visual studio with 20 live labs, KaTeX theory, 40 auto-graded challenges, Python code sync, and offline PWA support."
+    />
+
+    <!-- OpenGraph / Social Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://algorithm-intuition-lab.vercel.app/" />
+    <meta property="og:title" content="Algorithm Intuition Lab — Interactive Math & ML Studio" />
+    <meta
+      property="og:description"
+      content="Explore 20 interactive 144Hz+ labs across Calculus, Linear Algebra, Classical ML, Transformers, Diffusion & RL — 100% client-side."
+    />
+    <meta property="og:image" content="https://algorithm-intuition-lab.vercel.app/og-preview.png" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://algorithm-intuition-lab.vercel.app/" />
+    <meta name="twitter:title" content="Algorithm Intuition Lab — Interactive Math & ML Studio" />
+    <meta
+      name="twitter:description"
+      content="20 interactive Math & Machine Learning labs with live Python export, KaTeX derivations, and 40 auto-verified challenges."
+    />
+    <meta name="twitter:image" content="https://algorithm-intuition-lab.vercel.app/og-preview.png" />
+
+    <link rel="icon" type="image/png" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" href="/pwa-192x192.png" />
     <title>Algorithm Intuition Lab — Adaptive 144Hz+ Math & ML Visualizer</title>
+
+    <!-- Early PWA install prompt buffer before React mounts -->
+    <script>
+      window.__deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__deferredInstallPrompt = e;
+        window.dispatchEvent(new Event('pwa-install-available'));
+      });
+    </script>
   </head>
   <body class="bg-[#090D16] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-100 overflow-x-hidden">
     <div id="root"></div>

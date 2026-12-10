@@ -1,58 +1,93 @@
 # Algorithm Intuition Lab
 
-A zero-backend, adaptive 144Hz+ interactive Mathematics, Machine Learning, Probability, Deep Learning, GenAI, and AI Search visualization studio built with React 18, TypeScript (`strict: true`), Tailwind CSS, and HTML5 Canvas.
+**An adaptive 144Hz+ interactive Mathematics, Machine Learning, and Deep Learning visualization studio — 100% client-side, zero-backend, and offline-ready.**
 
-## Core Architecture
-- **Adaptive Refresh-Rate & Eco Engine (`30 FPS Eco` to `240Hz+`):** Decoupled fixed-timestep simulation (`useSimulationLoop`) with `30 FPS (Eco)`, `Auto (Native Hz)`, `60 FPS`, `120 FPS`, `144 FPS`, and `Uncapped` targets, DPR capped at `1.5`, offscreen heatmap caching, and automatic `rAF` idle sleep when paused.
-- **Lazy Loading & `Ctrl + K` Command Palette:** All 20 labs are code-split via `React.lazy` and searchable by name, category, math keyword, equation, or pitfall.
-- **Theory & Math Drawer + 20-Chapter Study Handbook:** Click `Theory & Math` (`&theory=1` shareable in URLs) for lazy-loaded KaTeX derivations, symbol breakdowns, complexity analysis, guided canvas experiments, and pitfalls; click `Handbook` to browse all 20 chapters in one searchable index.
-- **Safe Universal Math Engine:** Zero-dependency recursive-descent tokenizer and AST compiler (`mathEngine.ts`) with implicit multiplication, numerical derivatives, gradients, Jacobians, Simpson integration, and automatic free-parameter detection.
-- **Shareable Experiment URLs:** Every tab's equations, hyperparameters, and active mode serialize safely into URL query parameters with strict validation and clamping.
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-0ea5e9?style=for-the-badge&logo=vercel)](https://algorithm-intuition-lab.vercel.app)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-18+-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-PWA-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
 
-## Keyboard Shortcuts
-- `Ctrl + K` (or `Cmd + K`): Open Command Palette to search and jump to any of the 20 labs
-- `↑` / `↓` / `Enter` / `Esc`: Navigate and open labs inside the Command Palette
-- `Space + Drag` (or Middle-Click Drag): Pan any 2D canvas
-- `Mouse Wheel`: Zoom centered at cursor
+> **[Demo Screenshot / GIF Placeholder]** — Replace with `./public/og-preview.png` or a recorded WebM/GIF loop from the built-in Canvas Recorder.
+
+---
+
+## Key Capabilities
+
+- **Adaptive 30Hz–240Hz+ Simulation Engine:** Hardware-synced `requestAnimationFrame` loop with `30 FPS (Eco)`, `60 FPS`, `120 FPS`, `144 FPS`, `Auto (Native Hz)`, and `Uncapped` modes, decoupled fixed-timestep physics, offscreen heatmap caching, and automatic idle sleep when paused or converged.
+- **Zero-Dependency Safe Math Engine:** Custom recursive-descent tokenizer and AST compiler (`src/engine/mathEngine.ts`) with implicit multiplication, automatic free-parameter slider detection, numerical derivatives/integrals, and asymptote-safe `NaN` handling.
+- **KaTeX Theory & Math Drawer + 20-Chapter Study Handbook:** Lazy-loaded mathematical derivations, symbol tables, Big-O complexity, assumptions, guided experiments, and common interview/exam pitfalls for all 20 labs.
+- **40 Auto-Graded Interactive Challenges & Learning Paths:** Real-time metric verification (`src/challenges/challengeBus.ts`) with 2 hands-on challenges per lab, pinned progress tracker, and 4 curated multi-lab learning tracks persisted in `localStorage`.
+- **Live "Export to Python" Code Sync:** Generates runnable `NumPy`, `SciPy`, `Scikit-Learn`, or `PyTorch` scripts (`src/codegen/pythonGenerator.ts`) synced directly to your current lab hyperparameters, with one-click copy and `.py` download.
+- **Bring Your Own Data (CSV / TSV / JSON & Matrix Paste):** Drag-and-drop datasets (up to 2,500 rows) with column mapping and standardization across 8 ML labs, plus NumPy/MATLAB matrix paste in Labs 3 & 6.
+- **Classroom & Creator Toolkit:** `Dark Studio` & `Light Paper` (projector/print) themes, `Zen` presentation mode, high-res PNG snapshots, native `60 FPS` WebM video clip recording, shareable URL query state, and installable offline PWA.
+
+---
 
 ## The 20 Interactive Labs
 
 ### Calculus & Signals
-1. **Equation Studio:** Explicit 2D curves (tangent/normal vectors + draggable integral bounds), Implicit $F(x,y)=0$ Marching Squares, Parametric/Polar curves, Vector Fields & ODEs, rotatable 3D/Contour surfaces (with handoff to Tab 2), and Fourier epicycle synthesis.
-13. **Complex & Conformal Maps:** Split $z$-plane and $w=f(z)$ dual canvas with draggable $z = r e^{i\theta}$ vector, Euler form readout, and conformal grid warps ($z^2, z^3, \sqrt{z}, e^z, 1/z$, Joukowsky Airfoil).
-14. **Taylor & Riemann Series:** Ground-truth curves ($e^x, \sin x, \cos x, \ln(1+x), \frac{1}{1-x}$), draggable center $x_0$, $N=0\dots15$ Taylor polynomial, shaded radius of convergence, and Left/Midpoint/Trapezoidal/Simpson integration bars.
+1. **Universal Equation & Multi-Mode Graph Studio** — Explicit curves (tangent, normal, definite integral), Implicit Marching Squares, Parametric/Polar, Vector Fields & ODEs, 2.5D/3D Surfaces, and Fourier Series.
+13. **Complex & Conformal Maps** — Dual $z$-plane / $w=f(z)$-plane with Euler's formula vector and conformal warps ($z^2, e^z, 1/z$, Joukowsky airfoil).
+14. **Taylor & Riemann Series** — Live $N$-th degree Taylor polynomials, convergence radius, and Riemann/Trapezoidal/Simpson quadrature error bounds.
 
 ### Linear Algebra
-3. **Linear Algebra:** Interactive $2 \times 2$ basis vectors ($\hat{i}, \hat{j}$), smooth matrix morphing, signed determinant parallelogram, real/complex eigenvalues & eigenvectors, and SVD ellipse ($U\Sigma V^T$).
-6. **PCA:** Interactive scatter cloud with live covariance matrix, $PC_1 / PC_2$ eigenvectors, orthogonal projection drop-lines, and % variance explained.
+3. **Linear Algebra, Matrix & Eigen-Space Lab** — Draggable basis vectors $\hat{i}, \hat{j}$, signed determinant area, eigenvalues/eigenvectors, and SVD ellipse.
+6. **Dimensionality Reduction (PCA & Variance Projection)** — Live covariance matrix, orthogonal $PC_1$ projection drop-lines, and % variance explained.
 
 ### Probability & Metrics
-10. **Probability, Bayes & CLT:** Interactive PDF/CDF explorer (Normal, Binomial, Poisson, Exponential, Beta, Chi-Squared) with draggable integral bounds, Bayes' Prior $\times$ Likelihood $\to$ Posterior visualizer, and live Central Limit Theorem sampling race.
-15. **ROC-AUC & Threshold Metrics:** Synchronized 3-panel lab with overlapping Class 0/1 score distributions, draggable threshold $\tau$, live Confusion Matrix, ROC & Precision-Recall curves, and Separation/Imbalance sliders.
+10. **Probability, Bayes & CLT** — Interactive PDF/CDF Explorer, Bayes' Prior $\times$ Likelihood $\to$ Posterior updater, and Central Limit Theorem race.
+15. **ROC-AUC & Threshold Metrics** — Synchronized score distributions, draggable threshold $\tau$, live Confusion Matrix, ROC/PR curves, $d'$, and class imbalance.
 
 ### Core Machine Learning
-2. **Optimizer Race:** Side-by-side race of Vanilla SGD, Momentum, Nesterov (NAG), AdaGrad, RMSprop, and Adam across Rosenbrock, Saddle, Himmelblau, Ravine, Rastrigin, or custom $f(x,y)$ surfaces.
-4. **Classification & Kernels:** Dataset painter with 80/20 Train/Validation split, k-NN, Kernel SVM, and live 2-layer MLP backpropagation with overfitting alerts.
-5. **Clustering (K-Means / GMM):** K-Means Voronoi partitions and GMM soft Expectation-Maximization with $1\sigma / 2\sigma$ covariance ellipses and an Inertia Elbow Curve.
-7. **Bias-Variance:** Legendre polynomial fitting ($d = 1 \dots 15$), Ridge ($L_2$) / Lasso ($L_1$) regularization, 15-model bootstrap ensemble fan-out, and $\text{Bias}^2$ / Variance / MSE bars.
-8. **Trees & Ensembles:** Single Decision Tree (Gini/Entropy axis-aligned splits), Random Forest (Bagging), and Gradient Boosting with configurable depth and ensemble size.
-9. **SVM Margin Lab:** Draggable data points, Linear/RBF maximum margin hyperplane, dashed $\pm 1$ margin gutters, ringed support vectors, and slack violation lines.
-16. **t-SNE vs. UMAP Manifolds:** Side-by-side projection race comparing linear PCA against iterative t-SNE (Perplexity) and UMAP (`n_neighbors`) across Swiss Roll, Concentric Rings, Two Moons, and 3-Cluster Star.
+2. **2D Optimization & Gradient Descent Race** — Vanilla SGD, Momentum, Nesterov, AdaGrad, RMSprop, and Adam racing on Rosenbrock, Saddle, Himmelblau, Ravine, Rastrigin, or custom Tab 1 surfaces.
+4. **ML Classification, Kernels & Overfitting Sandbox** — Interactive dataset painter with KNN, RBF/Poly Kernel Classifier, 2-layer MLP backprop, and Overfitting Alert.
+5. **Clustering Lab (K-Means & GMM)** — Voronoi partitions, GMM $1\sigma/2\sigma$ covariance ellipses, E/M step controls, and Elbow plot.
+7. **Bias-Variance Tradeoff & Regularization Lab** — Polynomial degrees `1..15`, Ridge ($L_2$) / Lasso ($L_1$), Bootstrap Ensemble fan-out, and $\text{Bias}^2$/Variance/MSE bars.
+8. **Trees & Ensembles** — Decision Tree (Gini/Entropy splits), Random Forest bagging, and Gradient Boosting residual fitting.
+9. **SVM Margin Lab** — Draggable support vectors, linear/RBF hyperplanes, margin gutters, slack variables, and cost $C$.
+16. **t-SNE vs. UMAP Manifolds** — Side-by-side nonlinear unwrapping race (Swiss Roll, Rings, Moons, Star) vs. PCA.
 
 ### Deep Learning, GenAI & AI
-11. **Backprop & Gradient Flow:** Multi-layer perceptron node-edge graph (`2..6` layers) with animated forward activation pulses, backward gradient pulses, and per-layer gradient norm bars detecting vanishing/exploding gradients.
-17. **CNN Filter Studio:** Interactive $16 \times 16$ pixel canvas with sliding $3 \times 3$ kernel window, Sobel/Laplacian/Sharpen/Blur/Custom weights, Stride/Padding/ReLU/Pooling controls, and live output tensor shape math.
-18. **Transformer Self-Attention:** Interactive attention heatmap ($\text{softmax}(QK^T/\sqrt{d_k})$) and curved attention arcs over tokens, Causal (GPT) vs. Bidirectional (BERT) masking, 4 attention heads, and Softmax Temperature ($\tau$).
-19. **Diffusion Generative Lab:** Forward noising ($x_0 \to x_t$) and Reverse denoising ($x_T \to x_0$) particle simulator with exact analytical Score Vector Field ($\nabla_x \log p_t(x)$) and interactive timestep scrubber.
-12. **AI Search & Game Trees:** Interactive weighted grid pathfinding (BFS, DFS, UCS, Greedy, A\*) and step-by-step Adversarial Game Tree traversal (Minimax vs. Alpha-Beta Pruning).
-20. **RL & Q-Learning Gridworld:** Interactive MDP gridworld with Q-value directional triangles, optimal policy arrows ($\pi^*$), animated Q-Learning / Value Iteration solver, and $\alpha / \gamma / \epsilon / \text{Slip}$ sliders.
+11. **Backprop & Gradient Flow** — Animated forward/backward pulses across 2–6 layers with per-layer gradient norm bars showing vanishing/exploding gradients.
+17. **CNN Filter Studio** — Interactive $16\times16$ pixel grid, sliding $3\times3$ convolution kernels, feature maps, and Max/Avg pooling.
+18. **Transformer Self-Attention** — $\text{softmax}(QK^T/\sqrt{d_k})$ matrix heatmap, glowing token attention arcs, causal mask, multi-head selector, and temperature $\tau$.
+19. **Diffusion Generative Lab** — Forward noising & reverse denoising with learned Stein score vector field $\nabla_x \log p_t(x)$.
+12. **AI Search & Game Trees** — Grid pathfinding (BFS, DFS, UCS, Greedy, $A^*$) and Adversarial Game Trees (Minimax vs. Alpha-Beta Pruning).
+20. **RL & Q-Learning Gridworld** — Paintable MDP walls/goals/hazards with directional Q-value triangles, Value Iteration, Q-Learning, and $\epsilon$-greedy exploration.
 
-## Development & Deployment
+---
+
+## Keyboard & Touch Controls
+
+- **`Ctrl + K` / `Cmd + K`** — Open searchable Command Palette (search labs, equations, and concepts).
+- **`F`** — Toggle **Zen / Presentation Mode** (`Esc` to exit).
+- **Mouse Wheel / Two-Finger Pinch** — Zoom canvas around cursor/midpoint.
+- **Drag / Single-Finger Pan** — Pan canvas (or drag interactive handles, points, and thresholds).
+
+---
+
+## Architecture Overview
+
+```text
+src/
+├── challenges/        # Throttled metric bus + 40 auto-graded lab challenges
+├── codegen/           # Live-synced Python generator (NumPy/SciPy/Sklearn/PyTorch)
+├── components/        # TheoryDrawer, StudyHandbookModal, CommandPalette, DataImportModal, PythonCodeModal, CanvasExportMenu
+├── context/           # Dual Dark Studio / Light Paper & Zen Mode context
+├── engine/            # Adaptive 144Hz+ simulationLoop & zero-eval AST mathEngine
+├── hooks/             # Multi-touch + mouse pan/zoom viewport hook
+├── labs/              # 20 lazy-loaded interactive HTML5 <canvas> visualization labs
+├── theory/            # Lazy-loaded KaTeX theory modules (labs 1–10 & 11–20)
+└── utils/             # safeMath, urlState serializer, dataImporter, canvasTheme, Vitest unit tests
+```
+
+---
+
+## Local Development
 
 ```bash
 npm install
-npm run dev
-npm run build
+npm run dev      # Start Vite dev server
+npm run test     # Run Vitest unit tests
+npm run build    # Type-check (tsc --noEmit) & build production PWA bundle
 ```
-
-Deploy the static `dist/` folder directly to Vercel, Netlify, or GitHub Pages.
