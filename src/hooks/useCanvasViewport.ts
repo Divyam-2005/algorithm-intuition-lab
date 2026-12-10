@@ -98,11 +98,13 @@ export function drawScientificGrid(
   const showLabels = options?.showLabels ?? true;
   const palette = getCanvasTheme();
 
-  if (options?.bgColor) {
-    ctx.fillStyle =
-      options.bgColor.toLowerCase() === '#090d16' ? palette.bg : options.bgColor;
-    ctx.fillRect(0, 0, width, height);
-  }
+  ctx.save();
+  try {
+    if (options?.bgColor) {
+      ctx.fillStyle =
+        options.bgColor.toLowerCase() === '#090d16' ? palette.bg : options.bgColor;
+      ctx.fillRect(0, 0, width, height);
+    }
 
   const majorStep = niceGridStep(vp.scale, 76);
   const minorStep = majorStep / 5;
@@ -189,6 +191,9 @@ export function drawScientificGrid(
       if (sy < 14 || sy > height - 14) continue;
       ctx.fillText(formatAxisTick(y, majorStep), labelX, sy);
     }
+  }
+  } finally {
+    ctx.restore();
   }
 }
 

@@ -8,6 +8,7 @@ import {
 import { reportLabMetrics } from '../challenges/challengeBus';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
+import { drawHudPill } from '../utils/canvasHud';
 import {
   useHiDPICanvas,
   useSpacePanKey,
@@ -349,31 +350,27 @@ export const BackpropLab: React.FC<BackpropLabProps> = ({
 
       // Layer label below
       const bot = worldToScreen(col[col.length - 1]!.wx, col[col.length - 1]!.wy - 0.72, vp, width, height);
+      ctx.save();
       ctx.font = '11px ui-monospace, monospace';
       ctx.fillStyle = theme.textMuted;
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
       const lbl = l === 0 ? 'Input' : l === L - 1 ? 'Output' : `Hidden ${l}`;
       ctx.fillText(lbl, bot.sx, bot.sy);
+      ctx.restore();
     }
 
     // Phase banner
-    ctx.save();
-    ctx.fillStyle = theme.panelOverlay;
-    ctx.strokeStyle = isForward ? 'rgba(34, 211, 238, 0.45)' : 'rgba(251, 113, 133, 0.45)';
-    ctx.beginPath();
-    ctx.roundRect(14, 14, 265, 30, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.font = 'bold 11px ui-monospace, monospace';
-    ctx.fillStyle = isForward ? '#67e8f9' : '#fda4af';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(
-      isForward ? '→ Forward Pass (Activations)' : '← Backward Pass (∂L/∂W Gradients)',
-      24,
-      29
-    );
-    ctx.restore();
+    drawHudPill(ctx, {
+      x: 14,
+      y: 14,
+      height: 30,
+      canvasWidth: width,
+      font: 'bold 11px ui-monospace, monospace',
+      border: isForward ? 'rgba(34, 211, 238, 0.45)' : 'rgba(251, 113, 133, 0.45)',
+      color: isForward ? theme.curvePrimary : theme.curveAccent,
+      text: isForward ? '→ Forward Pass (Activations)' : '← Backward Pass (∂L/∂W Gradients)',
+    });
 
     ctx.restore();
   }, [size, viewportRef, vpVersion, flowSnap]);

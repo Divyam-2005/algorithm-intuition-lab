@@ -373,19 +373,23 @@ export const RlGridworldLab: React.FC<RlGridworldLabProps> = ({
         } else if (kind === 'goal') {
           ctx.fillStyle = 'rgba(16, 185, 129, 0.35)';
           ctx.fillRect(sp.sx, sp.sy, cellPx - 1, cellPx - 1);
+          ctx.save();
           ctx.font = 'bold 13px ui-monospace, monospace';
           ctx.fillStyle = '#34d399';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('+10', sp.sx + cellPx * 0.5, sp.sy + cellPx * 0.5);
+          ctx.restore();
         } else if (kind === 'hazard') {
           ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
           ctx.fillRect(sp.sx, sp.sy, cellPx - 1, cellPx - 1);
+          ctx.save();
           ctx.font = 'bold 13px ui-monospace, monospace';
           ctx.fillStyle = '#fb7185';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('-10', sp.sx + cellPx * 0.5, sp.sy + cellPx * 0.5);
+          ctx.restore();
         } else {
           // Draw 4 Q-value directional triangles (Up=0, Right=1, Down=2, Left=3)
           const idx = (r * COLS + c) * 4;
@@ -448,10 +452,13 @@ export const RlGridworldLab: React.FC<RlGridworldLabProps> = ({
 
     // Start marker
     const sSp = worldToScreen(-halfW + startCell[1], halfH - startCell[0], vp, width, height);
+    ctx.save();
     ctx.font = 'bold 10px ui-monospace, monospace';
     ctx.fillStyle = '#38bdf8';
     ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
     ctx.fillText('S', sSp.sx + 4, sSp.sy + 12);
+    ctx.restore();
 
     // Animated Agent (in Q-Learning mode)
     if (algo === 'qlearning') {

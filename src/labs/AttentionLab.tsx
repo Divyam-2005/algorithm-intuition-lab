@@ -325,10 +325,12 @@ export const AttentionLab: React.FC<AttentionLabProps> = ({
     ctx.font = '10px ui-monospace, monospace';
     for (let r = 0; r < n; r++) {
       // Row label (Query)
+      ctx.save();
       ctx.fillStyle = r === activeQ ? theme.curveTertiary : theme.textMuted;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillText(tokens[r]!, matX - 8, matY + (r + 0.5) * cellS);
+      ctx.restore();
 
       for (let c = 0; c < n; c++) {
         const val = attn[r]?.[c] ?? 0;

@@ -10,6 +10,7 @@ import {
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
+import { drawHudPill } from '../utils/canvasHud';
 import { useHiDPICanvas, useSpacePanKey, useViewportPanZoom, type Viewport2D } from '../utils/canvasViewport';
 import { clamp, clampMagnitude } from '../utils/safeMath';
 import type { ManifoldDatasetId } from '../utils/urlState';
@@ -582,17 +583,15 @@ export const ManifoldLab: React.FC<ManifoldLabProps> = ({
         ctx.stroke();
       }
 
-      ctx.fillStyle = theme.panelOverlay;
-      ctx.strokeStyle = theme.panelBorder;
-      ctx.beginPath();
-      ctx.roundRect(ox + 10, 12, pw - 20, 28, 7);
-      ctx.fill();
-      ctx.stroke();
-      ctx.font = 'bold 11px ui-monospace, monospace';
-      ctx.fillStyle = badgeCol;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(title, ox + pw * 0.5, 26);
+      drawHudPill(ctx, {
+        x: ox + 12,
+        y: 12,
+        height: 26,
+        maxWidth: Math.max(60, pw - 24),
+        font: 'bold 11px ui-monospace, monospace',
+        color: badgeCol,
+        text: title,
+      });
 
       ctx.restore();
     };

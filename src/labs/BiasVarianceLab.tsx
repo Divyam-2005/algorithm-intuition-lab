@@ -17,6 +17,7 @@ import {
 import { compileExpression } from '../engine/mathEngine';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
+import { drawHudLegend } from '../utils/canvasHud';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -515,24 +516,20 @@ export const BiasVarianceLab: React.FC<BiasVarianceLabProps> = ({
     }
 
     // Legend pill
-    ctx.save();
-    ctx.fillStyle = theme.panelOverlay;
-    ctx.strokeStyle = theme.panelBorder;
-    ctx.beginPath();
-    ctx.roundRect(14, 14, bootstrap ? 345 : 225, 30, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.font = '11px ui-monospace, monospace';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = theme.curveSecondary;
-    ctx.fillText('--- Truth', 24, 29);
-    ctx.fillStyle = theme.curvePrimary;
-    ctx.fillText(`─── Fit (deg ${degree})`, 104, 29);
-    if (bootstrap) {
-      ctx.fillStyle = theme.curveTertiary;
-      ctx.fillText('─── 15x Bootstrap', 222, 29);
-    }
-    ctx.restore();
+    drawHudLegend(ctx, {
+      x: 14,
+      y: 14,
+      canvasWidth: width,
+      height: 28,
+      font: '600 11px ui-monospace, monospace',
+      items: [
+        { label: 'Truth', color: theme.curveSecondary, swatch: 'dashed' },
+        { label: `Fit (deg ${degree})`, color: theme.curvePrimary, swatch: 'line' },
+        ...(bootstrap
+          ? [{ label: '15x Bootstrap', color: theme.curveTertiary, swatch: 'line' as const }]
+          : []),
+      ],
+    });
 
     ctx.restore();
   }, [size, viewportRef, vpVersion, bootstrap, fitBundle, evalTruth, degree]);

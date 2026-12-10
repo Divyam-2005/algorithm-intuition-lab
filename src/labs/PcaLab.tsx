@@ -460,11 +460,15 @@ export const PcaLab: React.FC<PcaLabProps> = ({
     drawArrow(ctx, meanSp.sx, meanSp.sy, tip1.sx, tip1.sy, theme.curvePrimary, 3.0);
     drawArrow(ctx, meanSp.sx, meanSp.sy, tip2.sx, tip2.sy, theme.curveQuaternary, 2.6);
 
+    ctx.save();
     ctx.font = 'bold 11px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = theme.curvePrimary;
     ctx.fillText(`PC₁ (${(st.varRatio1 * 100).toFixed(1)}%)`, tip1.sx + 8, tip1.sy - 6);
     ctx.fillStyle = theme.curveQuaternary;
     ctx.fillText(`PC₂ (${(st.varRatio2 * 100).toFixed(1)}%)`, tip2.sx + 8, tip2.sy - 6);
+    ctx.restore();
 
     // Sample Mean marker
     ctx.fillStyle = theme.textPrimary;

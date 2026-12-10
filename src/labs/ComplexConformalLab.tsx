@@ -4,6 +4,7 @@ import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
+import { drawHudPill } from '../utils/canvasHud';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -232,19 +233,27 @@ export const ComplexConformalLab: React.FC<ComplexConformalLabProps> = ({
     ctx.arc(zSp.sx, zSp.sy, 6.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.save();
     ctx.font = 'bold 11px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = theme.curvePrimary;
-    ctx.fillText(`z = ${zx.toFixed(2)} ${zy >= 0 ? '+' : '-'} ${Math.abs(zy).toFixed(2)}i`, zSp.sx + 10, zSp.sy - 8);
+    const zLabel = `z = ${zx.toFixed(2)} ${zy >= 0 ? '+' : '-'} ${Math.abs(zy).toFixed(2)}i`;
+    ctx.fillText(
+      zLabel,
+      clamp(zSp.sx + 10, 12, Math.max(12, halfW - 140)),
+      clamp(zSp.sy - 8, 48, height - 14)
+    );
+    ctx.restore();
 
-    // Label badge
-    ctx.fillStyle = theme.panelOverlay;
-    ctx.strokeStyle = theme.panelBorder;
-    ctx.beginPath();
-    ctx.roundRect(12, 12, 118, 26, 7);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = theme.curvePrimary;
-    ctx.fillText('z-plane (Input)', 22, 29);
+    drawHudPill(ctx, {
+      x: 12,
+      y: 12,
+      text: 'z-plane (Input)',
+      font: 'bold 11px ui-monospace, monospace',
+      color: theme.curvePrimary,
+      canvasWidth: halfW,
+    });
     ctx.restore();
 
     // =========================================================
@@ -324,24 +333,27 @@ export const ComplexConformalLab: React.FC<ComplexConformalLabProps> = ({
     if (Number.isFinite(zPolar.u) && Number.isFinite(zPolar.v)) {
       const wSp = worldToScreen(zPolar.u, zPolar.v, vp, rightW, height);
       drawArrow(oW.sx, oW.sy, wSp.sx, wSp.sy, theme.curveTertiary, 2.8);
+      ctx.save();
       ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = theme.curveTertiary;
       ctx.fillText(
         `w = ${formatNum(zPolar.u, 2)} ${zPolar.v >= 0 ? '+' : '-'} ${formatNum(Math.abs(zPolar.v), 2)}i`,
-        clamp(wSp.sx + 10, 12, rightW - 150),
-        clamp(wSp.sy - 8, 24, height - 16)
+        clamp(wSp.sx + 10, 12, Math.max(12, rightW - 150)),
+        clamp(wSp.sy - 8, 48, height - 16)
       );
+      ctx.restore();
     }
 
-    ctx.fillStyle = theme.panelOverlay;
-    ctx.strokeStyle = theme.panelBorder;
-    ctx.beginPath();
-    ctx.roundRect(12, 12, 145, 26, 7);
-    ctx.fill();
-    ctx.stroke();
-    ctx.font = 'bold 11px ui-monospace, monospace';
-    ctx.fillStyle = theme.curveTertiary;
-    ctx.fillText('w = f(z) (Output)', 22, 29);
+    drawHudPill(ctx, {
+      x: 12,
+      y: 12,
+      text: 'w = f(z) (Output)',
+      font: 'bold 11px ui-monospace, monospace',
+      color: theme.curveTertiary,
+      canvasWidth: rightW,
+    });
     ctx.restore();
 
     // Divider line

@@ -4,6 +4,7 @@ import { reportLabMetrics } from '../challenges/challengeBus';
 import { IntuitionCard } from '../components/IntuitionCard';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
+import { drawHudPill } from '../utils/canvasHud';
 import {
   screenToWorld,
   useHiDPICanvas,
@@ -268,10 +269,13 @@ export const CnnFilterLab: React.FC<CnnFilterLabProps> = ({
       padHighlight?: number
     ) => {
       const topSp = worldToScreen(originWx, originWy, vp, width, height);
+      ctx.save();
       ctx.font = 'bold 11px ui-monospace, monospace';
       ctx.fillStyle = theme.textPrimary;
       ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
       ctx.fillText(title, topSp.sx, topSp.sy - 10);
+      ctx.restore();
 
       for (let r = 0; r < dim; r++) {
         for (let c = 0; c < dim; c++) {
@@ -376,21 +380,15 @@ export const CnnFilterLab: React.FC<CnnFilterLabProps> = ({
 
     // Live dot product readout at bottom
     const dotVal = fmap[curOr * outSize + curOc]!;
-    ctx.fillStyle = theme.panelOverlay;
-    ctx.strokeStyle = theme.panelBorder;
-    ctx.beginPath();
-    ctx.roundRect(14, height - 42, 320, 28, 7);
-    ctx.fill();
-    ctx.stroke();
-    ctx.font = '11px ui-monospace, monospace';
-    ctx.fillStyle = theme.curveTertiary;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(
-      `Window (${curOr}, ${curOc}) → Conv Output = ${formatNum(dotVal, 3)}`,
-      24,
-      height - 28
-    );
+    drawHudPill(ctx, {
+      x: 14,
+      y: height - 42,
+      height: 28,
+      canvasWidth: width,
+      font: '11px ui-monospace, monospace',
+      color: theme.curveTertiary,
+      text: `Window (${curOr}, ${curOc}) → Conv Output = ${formatNum(dotVal, 3)}`,
+    });
 
     ctx.restore();
   }, [size, viewportRef, vpVersion, convResult, padding, stride, poolMode]);

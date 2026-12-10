@@ -617,6 +617,8 @@ export const OptimizerRaceLab: React.FC<OptimizerRaceProps> = ({
     ctx.strokeStyle = theme.curvePrimary;
     ctx.stroke();
     ctx.font = 'bold 10px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = theme.textPrimary;
     ctx.fillText('START (x₀,y₀)', startSp.sx + 14, startSp.sy - 8);
     ctx.restore();

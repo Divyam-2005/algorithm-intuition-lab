@@ -26,6 +26,7 @@ import {
 } from '../engine/mathEngine';
 import { useSimulationLoop, type FpsTarget, type TelemetrySnapshot } from '../engine/simulationLoop';
 import { getCanvasTheme } from '../utils/canvasTheme';
+import { drawHudPill } from '../utils/canvasHud';
 import {
   drawScientificGrid,
   screenToWorld,
@@ -707,10 +708,16 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
             hudLines.push(`∫[a,b] = ${formatNum(integralVal, 4)}`);
           }
           ctx.font = '11px ui-monospace, monospace';
-          const boxW = 215;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          const maxLineW = hudLines.reduce(
+            (acc, line) => Math.max(acc, ctx.measureText(line).width),
+            0
+          );
+          const boxW = Math.ceil(maxLineW + 20);
           const boxH = 18 + hudLines.length * 16;
-          const bx = clamp(pt.sx + 14, 10, width - boxW - 10);
-          const by = clamp(pt.sy - boxH - 12, 10, height - boxH - 10);
+          const bx = clamp(pt.sx + 14, 10, Math.max(10, width - boxW - 10));
+          const by = clamp(pt.sy - boxH - 12, 10, Math.max(10, height - boxH - 10));
           ctx.fillStyle = theme.panelOverlay;
           ctx.strokeStyle = theme.panelBorder;
           ctx.lineWidth = 1;
@@ -718,8 +725,6 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
           ctx.roundRect(bx, by, boxW, boxH, 8);
           ctx.fill();
           ctx.stroke();
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'top';
           hudLines.forEach((line, li) => {
             ctx.fillStyle =
               li === 1 ? theme.curveTertiary : li === 2 ? theme.curvePrimary : theme.textPrimary;
@@ -1021,21 +1026,15 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
         ctx.shadowBlur = 0;
 
         // Readout
-        ctx.fillStyle = 'rgba(17, 24, 39, 0.9)';
-        ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
-        ctx.beginPath();
-        ctx.roundRect(14, height - 48, 310, 34, 8);
-        ctx.fill();
-        ctx.stroke();
-        ctx.font = '11px ui-monospace, monospace';
-        ctx.fillStyle = '#e2e8f0';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(
-          `${isPolar ? 'θ' : 't'} = ${formatNum(curT, 2)}   (${formatNum(p0.x, 2)}, ${formatNum(p0.y, 2)})`,
-          24,
-          height - 31
-        );
+        drawHudPill(ctx, {
+          x: 14,
+          y: height - 46,
+          height: 32,
+          canvasWidth: width,
+          font: '11px ui-monospace, monospace',
+          border: theme.isLight ? 'rgba(2, 132, 199, 0.35)' : 'rgba(34, 211, 238, 0.35)',
+          text: `${isPolar ? 'θ' : 't'} = ${formatNum(curT, 2)}   (${formatNum(p0.x, 2)}, ${formatNum(p0.y, 2)})`,
+        });
       }
     }
 
@@ -1284,20 +1283,25 @@ export const GraphStudioLab: React.FC<GraphStudioProps> = ({
           ctx.lineTo(axY.sx, axY.sy);
           ctx.stroke();
 
+          ctx.save();
           ctx.font = '11px ui-monospace, monospace';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
           ctx.fillStyle = '#fca5a5';
           ctx.fillText('x', axX.sx + 6, axX.sy);
           ctx.fillStyle = '#6ee7b7';
           ctx.fillText('y', axY.sx + 6, axY.sy);
+          ctx.restore();
 
-          ctx.fillStyle = theme.panelOverlay;
-          ctx.strokeStyle = theme.panelBorder;
-          ctx.beginPath();
-          ctx.roundRect(14, height - 42, 235, 28, 8);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = theme.textSecondary;
-          ctx.fillText('Drag canvas to rotate 3D surface', 24, height - 24);
+          drawHudPill(ctx, {
+            x: 14,
+            y: height - 42,
+            height: 28,
+            canvasWidth: width,
+            font: '11px ui-monospace, monospace',
+            color: theme.textSecondary,
+            text: 'Drag canvas to rotate 3D surface',
+          });
         }
       }
     }

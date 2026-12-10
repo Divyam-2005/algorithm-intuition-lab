@@ -422,6 +422,8 @@ export const LinearAlgebraLab: React.FC<LinearAlgebraProps> = ({
       drawArrow(ctx, origin.sx, origin.sy, s2Tip.sx, s2Tip.sy, '#a78bfa', 1.8, 7);
 
       ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = theme.curveQuaternary;
       ctx.fillText(`σ₁=${spec.sigma1.toFixed(2)}`, s1Tip.sx + 6, s1Tip.sy - 4);
       if (spec.sigma2 > 0.05) {
@@ -467,9 +469,13 @@ export const LinearAlgebraLab: React.FC<LinearAlgebraProps> = ({
 
         const tip = worldToScreen(vec[0] * lambda, vec[1] * lambda, vp, width, height);
         drawArrow(ctx, origin.sx, origin.sy, tip.sx, tip.sy, vecCol, 2.2, 8);
+        ctx.save();
         ctx.font = 'bold 11px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = vecCol;
         ctx.fillText(`${label}=${lambda.toFixed(2)}`, tip.sx + 8, tip.sy + 4);
+        ctx.restore();
       };
 
       drawEigen(spec.eigenvec1, spec.lambda1, 'rgba(217, 119, 6, 0.35)', theme.curveTertiary, 'λ₁');
@@ -498,6 +504,8 @@ export const LinearAlgebraLab: React.FC<LinearAlgebraProps> = ({
       ctx.stroke();
 
       ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = col;
       ctx.fillText(lbl, tip.sx + 10, tip.sy - 8);
       ctx.restore();
